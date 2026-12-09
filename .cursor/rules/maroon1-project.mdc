@@ -1,0 +1,14 @@
+---
+description: maroon1 monorepo purpose, layout, and platform direction
+alwaysApply: true
+---
+
+# maroon1 project context
+
+- **Purpose:** Central Twilio wrapper and webhook processing API; data layer TBD (likely Azure SQL).
+- **Repo layout:** `api/` (Minimal API), `api.tests/` (xUnit), `docs/`, root `Dockerfile`, `maroon1.slnx`.
+- **Hosting:** Docker → Azure App Service (Linux containers). Config/secrets → Azure App Configuration.
+- **CI/CD:** GitHub Actions; build/test now, Azure deploy pipelines later.
+- **Secrets:** Never commit credentials; use App Configuration / Key Vault references in Azure.
+
+When adding features, read `docs/OVERVIEW.md` and `docs/ARCHITECTURE.md` before large structural changes.
