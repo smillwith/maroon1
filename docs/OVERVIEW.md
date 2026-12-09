@@ -12,6 +12,7 @@
 
 - Production Twilio handlers, persistence, or multi-tenant auth.
 - Full Azure infrastructure-as-code (will be added when environments are defined).
+- Dynamic / agentic configuration bootstrap (documented as a follow-up in `ARCHITECTURE.md`).
 
 ## Repository layout
 
@@ -23,14 +24,17 @@
 | `.github/workflows/` | CI (and future CD) pipelines |
 | `Dockerfile` | Container image for Azure App Service |
 
-## Planned platform (TBD details)
+## Planned platform
 
 | Area | Direction |
 |------|-----------|
-| Data | Likely **Azure SQL**; schema and ORM choice TBD |
-| Secrets & config | **Azure App Configuration** (and Key Vault references as needed) |
-| Hosting | **Azure App Service** running **Linux containers** built from this repo |
-| CI/CD | **GitHub Actions** → build, test, publish image, deploy per environment |
+| Config & secrets | **Azure App Configuration** (+ **Key Vault** references) — all keys, connection strings, and third-party secrets |
+| Images | **Azure Container Registry (ACR)** ← GitHub Actions |
+| Hosting | **Azure App Service** (Linux containers from ACR) |
+| Data | **Azure SQL** (TBD) |
+| Objects / files | **Azure Blob Storage** (TBD use cases) |
+| Agents | **Microsoft Foundry** (Azure AI agent platform; integration TBD) |
+| CI/CD | **GitHub Actions** → build, test, push to ACR, deploy per environment |
 | Integration | **Twilio** webhooks and REST APIs |
 
 ## Local development
@@ -52,4 +56,18 @@ Default endpoints:
 
 ## Configuration
 
-Runtime settings today live in `api/appsettings.json` and environment variables. Production secrets and feature flags are intended to flow from **Azure App Configuration** once wired; do not commit secrets to this repository.
+1. Copy or edit [`api/appsettings.develop.json`](../api/appsettings.develop.json) and set your App Configuration store URL:
+
+   ```json
+   {
+     "AzureAppConfiguration": {
+       "Endpoint": "https://<your-store>.azconfig.io"
+     }
+   }
+   ```
+
+2. Sign in with credentials that can read that store (e.g. `az login` for local dev).
+
+3. Run the API. When `Endpoint` is set, startup loads settings from Azure App Configuration (including Key Vault–backed values). When empty, only local `appsettings` and environment variables apply.
+
+Do not commit secrets to this repository—the develop file should contain only the **endpoint URL**, not Twilio tokens or connection strings.

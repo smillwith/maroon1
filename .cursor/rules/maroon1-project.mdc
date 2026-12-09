@@ -7,7 +7,8 @@ alwaysApply: true
 
 - **Purpose:** Central Twilio wrapper and webhook processing API; data layer TBD (likely Azure SQL).
 - **Repo layout:** `api/` (Minimal API), `api.tests/` (xUnit), `docs/`, root `Dockerfile`, `maroon1.slnx`.
-- **Hosting:** Docker → Azure App Service (Linux containers). Config/secrets → Azure App Configuration.
+- **Hosting:** Docker → ACR → Azure App Service (Linux). Config/secrets → Azure App Configuration (+ Key Vault). Blob, SQL, Microsoft Foundry per `docs/ARCHITECTURE.md`.
+- **Local App Config URL:** `api/appsettings.develop.json` → `AzureAppConfiguration:Endpoint`; dynamic/agentic bootstrap not implemented yet.
 - **CI/CD:** GitHub Actions; build/test now, Azure deploy pipelines later.
 - **Secrets:** Never commit credentials; use App Configuration / Key Vault references in Azure.
 

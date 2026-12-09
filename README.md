@@ -14,10 +14,13 @@ Central **Twilio** wrapper and **webhook processing** service. This repository i
 
 ## Planned stack
 
-- **Runtime:** .NET 10, hosted in **Docker** on **Azure App Service** (Linux containers)
-- **Configuration:** **Azure App Configuration** for settings and secrets
-- **Data:** **Azure SQL** (TBD)
-- **Delivery:** **GitHub** + **GitHub Actions** → Azure environments
+- **Runtime:** .NET 10 in **Docker** on **Azure App Service** (Linux containers from **ACR**)
+- **Configuration:** **Azure App Configuration** (+ Key Vault) for all keys, connection strings, and third-party secrets
+- **Data:** **Azure SQL** (TBD); **Azure Blob Storage** for objects/artifacts (TBD)
+- **Agents:** **Microsoft Foundry** (integration TBD)
+- **Delivery:** **GitHub** + **GitHub Actions** → ACR → App Service
+
+Local App Configuration endpoint: set `AzureAppConfiguration:Endpoint` in [`api/appsettings.develop.json`](api/appsettings.develop.json) (see [`docs/OVERVIEW.md`](docs/OVERVIEW.md#configuration)).
 
 ## Prerequisites
 

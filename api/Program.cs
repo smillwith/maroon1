@@ -1,4 +1,7 @@
+using Maroon1.Api.Configuration;
+
 var builder = WebApplication.CreateBuilder(args);
+builder.AddMaroon1Configuration();
 
 builder.Services.AddOpenApi();
 

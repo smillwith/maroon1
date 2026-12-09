@@ -10,7 +10,7 @@ alwaysApply: false
 - Expose operational endpoints: maintain `/health` (and later `/ready` if dependencies require it).
 - Validate Twilio webhooks with official signature validation before trusting payloads (when implementing webhooks).
 - Log with structured fields (correlation id, Twilio `MessageSid` / `CallSid` when applicable).
-- Configuration: prefer `IConfiguration` and options pattern; wire Azure App Configuration in hosting, not hard-coded secrets.
+- Configuration: `AddMaroon1Configuration()` + `IConfiguration`/options; secrets live in Azure App Configuration, not in code. Local endpoint in `appsettings.develop.json`.
 
 ```csharp
 // Prefer typed results
