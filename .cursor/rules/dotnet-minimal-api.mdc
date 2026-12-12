@@ -1,0 +1,18 @@
+---
+description: .NET Minimal API conventions for maroon1 api project
+globs: api/**/*.cs
+alwaysApply: false
+---
+
+# maroon1 API conventions
+
+- Use ASP.NET Core **Minimal APIs**; keep `Program.cs` thin and move Twilio/webhook logic into dedicated types under `api/` as they appear.
+- Expose operational endpoints: maintain `/health` (and later `/ready` if dependencies require it).
+- Validate Twilio webhooks with official signature validation before trusting payloads (when implementing webhooks).
+- Log with structured fields (correlation id, Twilio `MessageSid` / `CallSid` when applicable).
+- Configuration: `AddMaroon1Configuration()` + `IConfiguration`/options; secrets live in Azure App Configuration, not in code. Local endpoint in `appsettings.develop.json`.
+
+```csharp
+// Prefer typed results
+app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+```

@@ -1,0 +1,35 @@
+# Foundation workflow: build and test on push/PR.
+# Deployment to Azure environments will be added when infrastructure is defined.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore maroon1.slnx
+
+      - name: Build
+        run: dotnet build maroon1.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test maroon1.slnx --no-build -c Release --verbosity normal
+
+      # - name: Build container image
+      #   run: docker build -t maroon1-api:${{ github.sha }} .

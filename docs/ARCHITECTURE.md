@@ -1,0 +1,100 @@
+# Architecture (foundation)
+
+This document describes the intended shape of **maroon1** as the solution grows. The current codebase is intentionally minimal.
+
+## Azure platform map
+
+| Service | Role in maroon1 |
+|---------|-----------------|
+| **Azure App Configuration** | Central store for app settings, feature flags, Key Vault references; loaded at API startup when an endpoint is configured. |
+| **Azure Key Vault** (via App Configuration) | Twilio auth tokens, SQL connection strings, and other secrets—not stored in source control. |
+| **Azure Container Registry (ACR)** | Private registry for API container images built in GitHub Actions and pulled by App Service. |
+| **Azure App Service** | Hosts the Linux container (from ACR) that runs the Minimal API. |
+| **Azure SQL** (TBD) | Durable relational state (idempotency, delivery logs, conversation metadata). |
+| **Azure Blob Storage** | Object storage for payloads and artifacts (e.g. webhook bodies, media, exports)—exact buckets and lifecycle TBD. |
+| **Microsoft Foundry** (Azure AI / agent platform) | Target platform for agentic workflows that may orchestrate Twilio-adjacent automation; integration points TBD. |
+
+## High-level flow (target state)
+
+```mermaid
+flowchart TB
+  subgraph ingress [Ingress]
+    Twilio[Twilio]
+  end
+
+  subgraph azure [Azure]
+    AppService[App Service - Linux container]
+    API[maroon1 API]
+    AppConfig[App Configuration]
+    KV[Key Vault]
+    ACR[Container Registry]
+    SQL[(Azure SQL - TBD)]
+    Blob[Blob Storage]
+    Foundry[Microsoft Foundry - TBD]
+  end
+
+  subgraph delivery [Delivery]
+    GH[GitHub Actions]
+  end
+
+  Twilio -->|HTTPS webhooks| AppService
+  AppService --> API
+  API --> AppConfig
+  AppConfig --> KV
+  API --> SQL
+  API --> Blob
+  API -.->|future agents| Foundry
+  GH -->|build, push image| ACR
+  ACR -->|pull| AppService
+  GH -->|deploy| AppService
+```
+
+## API layer (`api/`)
+
+- **Style:** ASP.NET Core Minimal APIs — endpoints defined in `Program.cs` and future extension classes.
+- **Startup configuration:** `AddMaroon1Configuration()` loads optional `appsettings.develop.json`, then connects to Azure App Configuration when `AzureAppConfiguration:Endpoint` is set (see [Configuration](#configuration--secrets)).
+- **Responsibilities (future):**
+  - Twilio webhook signature validation
+  - Idempotent processing of callback payloads
+  - Orchestration of outbound Twilio REST calls
+  - Correlation IDs and structured logging for operations
+
+## Data & object storage
+
+- **Azure SQL (TBD):** transactional state; ORM and migration approach still open.
+- **Azure Blob Storage:** non-relational binaries and large JSON archives; access via managed identity from the API.
+
+## Configuration & secrets
+
+- **Canonical store:** Azure App Configuration holds keys, connection strings, and third-party secrets (often as Key Vault references).
+- **Local:** Set the App Configuration store URL in [`api/appsettings.develop.json`](../api/appsettings.develop.json). The file is optional at runtime; when `Endpoint` is empty, the API runs on local `appsettings` and environment variables only.
+- **Authentication to App Configuration:** `DefaultAzureCredential` (local: Azure CLI, Visual Studio, or other dev credentials; Azure: managed identity on App Service).
+- **Deployed environments:** Prefer environment variables or App Service settings for `AzureAppConfiguration__Endpoint`; avoid baking environment-specific URLs into the container image.
+- **Never** commit real secrets to git. The App Configuration endpoint URL is not secret; credentials are obtained via Azure identity.
+
+### Startup today vs. dynamic environments
+
+The current bootstrap is **static**: one configured App Configuration endpoint per process at startup. **Agentic startup in dynamic environments** (e.g. discovering the right store, labels, or Foundry project at run time) is not implemented yet—that is an explicit follow-up.
+
+## Container build & deployment
+
+1. **GitHub** hosts source; **GitHub Actions** runs CI on `main` and pull requests.
+2. **Docker** image built from root `Dockerfile`; image pushed to **ACR** (workflow to be added).
+3. **Azure App Service** pulls from ACR and runs the Linux container on port **8080**.
+
+Environment-specific workflow jobs (dev/staging/prod), Azure OIDC, and ACR login will be added when subscription and naming are finalized.
+
+## Microsoft Foundry (planned)
+
+Foundry is the intended home for **agentic** capabilities that go beyond synchronous webhook handling (e.g. multi-step reasoning, tool use against Twilio or internal APIs). Boundaries between the Minimal API (webhook edge) and Foundry-hosted agents are TBD; likely the API remains the trusted Twilio entrypoint while agents run behind private networking and shared App Configuration keys.
+
+## Testing (`api.tests/`)
+
+- **Unit tests** against libraries and pure logic as they are extracted from `Program.cs`.
+- **Integration tests** (future): `WebApplicationFactory<Program>` for HTTP endpoints; test containers or emulators for SQL and storage when those dependencies exist.
+
+## Security notes (future work)
+
+- Validate Twilio request signatures on every webhook route.
+- Use least-privilege managed identities for App Configuration, Key Vault, SQL, Blob, and ACR pull.
+- Prefer signature validation over IP allow lists for Twilio traffic.
