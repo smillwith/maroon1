@@ -10,9 +10,13 @@ This document describes the intended shape of **maroon1** as the solution grows.
 | **Azure Key Vault** (via App Configuration) | Twilio auth tokens, SQL connection strings, and other secrets—not stored in source control. |
 | **Azure Container Registry (ACR)** | Private registry for API container images built in GitHub Actions and pulled by App Service. |
 | **Azure App Service** | Hosts the Linux container (from ACR) that runs the Minimal API. |
-| **Azure SQL** (TBD) | Durable relational state (idempotency, delivery logs, conversation metadata). |
+| **Azure SQL** | **Subscriber** chat state: conversations, messages, Twilio idempotency—see [DATA-MODEL.md](DATA-MODEL.md). Access via **Dapper** (no EF). |
 | **Azure Blob Storage** | Object storage for payloads and artifacts (e.g. webhook bodies, media, exports)—exact buckets and lifecycle TBD. |
-| **Microsoft Foundry** (Azure AI / agent platform) | Target platform for agentic workflows that may orchestrate Twilio-adjacent automation; integration points TBD. |
+| **Microsoft Foundry** (Azure AI / agent platform) | Chat completions for the in-app **Agent**; deployed Foundry agents later—see [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md). |
+
+## SMS chat flow (primary product)
+
+Subscriber two-way SMS: Twilio webhook → SQL → Foundry chat → SMS reply. Sequence and glossary: [CHAT.md](CHAT.md). Twilio details: [TWILIO-SMS.md](TWILIO-SMS.md).
 
 ## High-level flow (target state)
 
@@ -28,7 +32,7 @@ flowchart TB
     AppConfig[App Configuration]
     KV[Key Vault]
     ACR[Container Registry]
-    SQL[(Azure SQL - TBD)]
+    SQL[(Azure SQL + Dapper)]
     Blob[Blob Storage]
     Foundry[Microsoft Foundry - TBD]
   end
@@ -43,7 +47,7 @@ flowchart TB
   AppConfig --> KV
   API --> SQL
   API --> Blob
-  API -.->|future agents| Foundry
+  API -->|chat completions| Foundry
   GH -->|build, push image| ACR
   ACR -->|pull| AppService
   GH -->|deploy| AppService
@@ -53,16 +57,21 @@ flowchart TB
 
 - **Style:** ASP.NET Core Minimal APIs — endpoints defined in `Program.cs` and future extension classes.
 - **Startup configuration:** `AddMaroon1Configuration()` loads optional `appsettings.develop.json`, then connects to Azure App Configuration when `AzureAppConfiguration:Endpoint` is set (see [Configuration](#configuration--secrets)).
-- **Responsibilities (future):**
-  - Twilio webhook signature validation
-  - Idempotent processing of callback payloads
-  - Orchestration of outbound Twilio REST calls
-  - Correlation IDs and structured logging for operations
+- **Responsibilities (chat MVP, planned):**
+  - Twilio SMS webhook signature validation ([TWILIO-SMS.md](TWILIO-SMS.md))
+  - Idempotent inbound processing via `TwilioMessageSid`
+  - **Subscriber** lookup and message persistence ([DATA-MODEL.md](DATA-MODEL.md))
+  - **Agent** client to Foundry chat completions ([AGENT-FOUNDRY.md](AGENT-FOUNDRY.md))
+  - Outbound Twilio REST SMS and structured logging
 
 ## Data & object storage
 
-- **Azure SQL (TBD):** transactional state; ORM and migration approach still open.
-- **Azure Blob Storage:** non-relational binaries and large JSON archives; access via managed identity from the API.
+- **Azure SQL:** Subscribers, Conversations, Messages; **Dapper** repositories; schema via SQL scripts in `db/scripts/` (see [DATA-MODEL.md](DATA-MODEL.md), [DECISIONS.md](DECISIONS.md)).
+- **Azure Blob Storage:** non-relational binaries and large JSON archives; access via managed identity from the API (chat MVP optional).
+
+## Background processing (planned)
+
+**Hangfire** (or similar) is **not** in the MVP; deferred for retries, scheduled work, and reconciliation—see [ROADMAP.md](ROADMAP.md).
 
 ## Configuration & secrets
 
