@@ -1,7 +1,10 @@
 using Maroon1.Api.Configuration;
+using Maroon1.Api.Twilio;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddMaroon1Configuration();
+builder.AddMaroon1DataServices();
 
 builder.Services.AddOpenApi();
 
@@ -21,6 +24,16 @@ app.MapGet("/", () => Results.Ok(new
 }));
 
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+
+if (app.Services.GetService<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService>() is not null)
+{
+    app.MapHealthChecks("/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains("ready"),
+    });
+}
+
+app.MapTwilioWebhooks();
 
 app.Run();
 

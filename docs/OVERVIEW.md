@@ -1,18 +1,30 @@
 # maroon1 — Overview
 
-**maroon1** is a monorepo for a central integration service that wraps Twilio capabilities and processes inbound webhooks. The first deliverable in this repository is a .NET Minimal API (`api/`) with a companion unit test project (`api.tests/`).
+**maroon1** is a monorepo for a central integration service between **Twilio SMS**, **Azure SQL** (logging and account management), **Microsoft Foundry** (AI content generation, planned), and **Hangfire** (scheduled jobs when communication gaps occur, planned). The HTTP edge is a .NET Minimal API (`api/`) with a companion unit test project (`api.tests/`).
+
+## Product model
+
+- A **subscriber** is an end-user who must hold an **Active** **subscription** to use the service (enforcement on inbound SMS is a follow-up; schema exists today).
+- The subscription’s primary key for messaging is **mobile number** (E.164), used as the target for AI-generated responses—either triggered by inbound user messages or by timed jobs when there has been no recent communication.
 
 ## Goals
 
-- Provide a single, well-governed HTTP surface for Twilio-related workflows (voice, SMS, status callbacks, and future channels).
-- Validate and process webhooks reliably with clear extension points for business logic.
+- Provide a single, well-governed HTTP surface for Twilio-related workflows (SMS first; voice and status callbacks later).
+- Validate and process webhooks reliably with clear extension points for business logic and persistence.
 - Deploy consistently across environments using containers, GitHub Actions, and Azure.
 
-## Non-goals (initial foundation)
+## In progress (foundation)
 
-- Production Twilio handlers, persistence, or multi-tenant auth.
-- Full Azure infrastructure-as-code (will be added when environments are defined).
-- Dynamic / agentic configuration bootstrap (documented as a follow-up in `ARCHITECTURE.md`).
+- Inbound Twilio SMS webhook with signature validation.
+- Azure SQL logging via Dapper and entity `*Store` classes (see [`DATA.md`](DATA.md)).
+- Subscription data model for future account management and gating.
+
+## Non-goals (still)
+
+- Outbound SMS orchestration, Foundry integration, and Hangfire jobs in this round.
+- Full Azure infrastructure-as-code (added when environments are defined).
+- Dynamic / agentic configuration bootstrap (follow-up in `ARCHITECTURE.md`).
+- Multi-tenant auth and admin APIs.
 
 ## Repository layout
 
@@ -20,6 +32,7 @@
 |------|---------|
 | `api/` | ASP.NET Core Minimal API (`Maroon1.Api`) |
 | `api.tests/` | xUnit tests (`Maroon1.Api.Tests`) |
+| `db/migrations/` | Versioned SQL schema scripts |
 | `docs/` | Architecture and operational documentation |
 | `.github/workflows/` | CI (and future CD) pipelines |
 | `Dockerfile` | Container image for Azure App Service |
@@ -28,13 +41,14 @@
 
 | Area | Direction |
 |------|-----------|
-| Config & secrets | **Azure App Configuration** (+ **Key Vault** references) — all keys, connection strings, and third-party secrets |
+| Config & secrets | **Azure App Configuration** (+ **Key Vault** references) |
 | Images | **Azure Container Registry (ACR)** ← GitHub Actions |
 | Hosting | **Azure App Service** (Linux containers from ACR) |
-| Data | **Azure SQL** (TBD) |
+| Data | **Azure SQL** — Dapper, scripts in `db/migrations/` |
 | Objects / files | **Azure Blob Storage** (TBD use cases) |
-| Agents | **Microsoft Foundry** (Azure AI agent platform; integration TBD) |
-| CI/CD | **GitHub Actions** → build, test, push to ACR, deploy per environment |
+| Agents | **Microsoft Foundry** (Azure AI; integration TBD) |
+| Jobs | **Hangfire** — periodic AI content to subscribers (TBD) |
+| CI/CD | **GitHub Actions** → build, test, push to ACR, deploy |
 | Integration | **Twilio** webhooks and REST APIs |
 
 ## Local development
@@ -48,11 +62,18 @@ dotnet test maroon1.slnx
 dotnet run --project api/Maroon1.Api.csproj
 ```
 
-Default endpoints:
+### HTTP endpoints
 
-- `GET /` — service identity payload
-- `GET /health` — liveness-style health check
-- OpenAPI document in Development (`MapOpenApi`)
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/` | Service identity payload |
+| `GET` | `/health` | Liveness (no database) |
+| `GET` | `/ready` | Readiness (SQL ping when `ConnectionStrings:Maroon1` is set) |
+| `POST` | `/webhooks/twilio/sms/incoming` | Twilio inbound SMS webhook |
+
+OpenAPI document in Development (`MapOpenApi`).
+
+See [`TWILIO.md`](TWILIO.md) for webhook setup and [`DATA.md`](DATA.md) for database setup.
 
 ## Configuration
 
@@ -70,4 +91,13 @@ Default endpoints:
 
 3. Run the API. When `Endpoint` is set, startup loads settings from Azure App Configuration (including Key Vault–backed values). When empty, only local `appsettings` and environment variables apply.
 
-Do not commit secrets to this repository—the develop file should contain only the **endpoint URL**, not Twilio tokens or connection strings.
+### Application keys
+
+| Key | Purpose |
+|-----|---------|
+| `ConnectionStrings:Maroon1` | Azure SQL connection string |
+| `Twilio:AuthToken` | Webhook signature validation (skip when empty—dev only) |
+| `Twilio:WebhookBaseUrl` | Public URL base for validation behind proxies |
+| `Twilio:AccountSid` | Optional metadata |
+
+Do not commit secrets to this repository—the develop file should contain only the **App Configuration endpoint URL**, not Twilio tokens or SQL passwords.
