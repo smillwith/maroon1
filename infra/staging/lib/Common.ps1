@@ -19,6 +19,8 @@ $script:ResourceTypes = [ordered]@{
     storageAccount    = @('Microsoft.Storage/storageAccounts')
     appServicePlan    = @('Microsoft.Web/serverfarms')
     webApp            = @('Microsoft.Web/sites')
+    functionAppPlan   = @('Microsoft.Web/serverfarms')
+    functionApp       = @('Microsoft.Web/sites')
 }
 
 $script:TypeLabels = @{
@@ -31,6 +33,8 @@ $script:TypeLabels = @{
     storageAccount    = 'Storage account'
     appServicePlan    = 'App Service plan'
     webApp            = 'Web App'
+    functionAppPlan   = 'Function app plan'
+    functionApp       = 'Function app'
 }
 
 # Used only when that type is missing from the group. The second name is the one alternate.
@@ -41,7 +45,12 @@ $script:CreateNames = @{
     webApp            = @('app-maroon1-staging', 'app-maroon1-api-staging')
 }
 
-$script:ExpectedTypes = @('appConfiguration', 'keyVault', 'sqlServer', 'sqlDatabase', 'foundry')
+$script:ExpectedTypes = @('appConfiguration', 'keyVault', 'sqlServer', 'sqlDatabase', 'foundry', 'functionApp', 'functionAppPlan')
+
+function Test-IsFunctionAppKind {
+    param([string]$Kind)
+    return ($Kind -match '(?i)functionapp')
+}
 
 function ConvertTo-LocationName {
     param([string]$Location)
@@ -510,7 +519,7 @@ function Write-StagingDocument {
     foreach ($type in $script:ResourceTypes.Keys) {
         $record = $inventory.resources[$type]
         $details = New-Object System.Collections.Generic.List[string]
-        foreach ($field in @('endpoint', 'uri', 'loginServer', 'blobEndpoint', 'fqdn', 'sku', 'kind', 'principalId', 'containerImage', 'rbacEnabled', 'adminUserEnabled', 'origin')) {
+        foreach ($field in @('endpoint', 'uri', 'loginServer', 'blobEndpoint', 'fqdn', 'hostname', 'webhookUrl', 'runtime', 'runtimeVersion', 'identityType', 'sku', 'kind', 'principalId', 'containerImage', 'rbacEnabled', 'adminUserEnabled', 'origin')) {
             $value = Get-DictionaryValue $record $field
             if ($null -ne $value -and "$value" -ne '') {
                 $details.Add("$field=``$value``")
@@ -578,6 +587,8 @@ function Write-StagingDocument {
     $vaultUri = Get-DictionaryValue $inventory.resources.keyVault 'uri'
     if ($appConfigEndpoint) { $lines.Add("- App Configuration: ``$appConfigEndpoint``") } else { $lines.Add('- App Configuration: not found') }
     if ($vaultUri) { $lines.Add("- Key Vault: ``$vaultUri``") } else { $lines.Add('- Key Vault: not found') }
+    $webhookUrl = Get-DictionaryValue $inventory.resources.functionApp 'webhookUrl'
+    if ($webhookUrl) { $lines.Add("- Twilio webhook (POST): ``$webhookUrl``") } else { $lines.Add('- Twilio webhook: function app not discovered') }
     $lines.Add('')
     $lines.Add('## Role assignments')
     $lines.Add('')

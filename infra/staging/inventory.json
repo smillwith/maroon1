@@ -34,7 +34,15 @@
     }
   ],
   "gaps": [],
-  "notSelected": [],
+  "notSelected": [
+    {
+      "type": "storageAccount",
+      "name": "rgmaroon1staging8ec5",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
+      "location": "eastus",
+      "reason": "Another Storage account was selected (stmaroon1staging)."
+    }
+  ],
   "resources": {
     "appConfiguration": {
       "type": "appConfiguration",
@@ -132,6 +140,31 @@
       "id": null,
       "location": null,
       "note": "Not created because the App Service plan was not created."
+    },
+    "functionAppPlan": {
+      "type": "functionAppPlan",
+      "status": "selected",
+      "origin": "existing",
+      "name": "ASP-rgmaroon1staging-be9d",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Web/serverFarms/ASP-rgmaroon1staging-be9d",
+      "location": "eastus",
+      "kind": "functionapp",
+      "sku": "FC1",
+      "linux": true
+    },
+    "functionApp": {
+      "type": "functionApp",
+      "status": "selected",
+      "origin": "existing",
+      "name": "func-maroon1-stg",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Web/sites/func-maroon1-stg",
+      "location": "eastus",
+      "kind": "functionapp,linux",
+      "hostname": "func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net",
+      "webhookUrl": "https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook",
+      "runtime": "dotnet-isolated",
+      "runtimeVersion": "10.0",
+      "identityType": "UserAssigned"
     }
   },
   "roleAssignments": [
@@ -220,7 +253,7 @@
     "detail": "Firewall rules, passwords, and database users were not changed."
   },
   "webAppAcrUseManagedIdentityCreds": false,
-  "updatedAt": "2026-12-13T19:14:29.3767428Z",
-  "lastPhase": "appservice",
+  "updatedAt": "2026-12-13T19:33:46.4802082Z",
+  "lastPhase": "discover",
   "appSettingsNote": "Not applied. No web app exists yet. Re-run -Phase settings after the App Service plan and web app are created."
 }

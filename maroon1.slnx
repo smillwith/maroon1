@@ -5,4 +5,7 @@
   <Folder Name="/api/">
     <Project Path="api/Maroon1.Api.csproj" />
   </Folder>
+  <Folder Name="/functions/">
+    <Project Path="functions/Maroon1.Functions/Maroon1.Functions.csproj" />
+  </Folder>
 </Solution>

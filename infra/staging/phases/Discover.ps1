@@ -65,12 +65,19 @@ function Set-SelectedRegion {
 }
 
 function Get-Candidates {
-    param($All, [string[]]$Types)
+    param(
+        $All,
+        [string[]]$Types,
+        [ValidateSet('any', 'web', 'function')]
+        [string]$Workload = 'any'
+    )
     $list = New-Object System.Collections.Generic.List[object]
     foreach ($item in (ConvertTo-ObjectArray $All)) {
-        if ($Types -contains $item.type) {
-            $list.Add((ConvertTo-ListItem $item))
-        }
+        if ($Types -notcontains $item.type) { continue }
+        $kind = [string]$item.kind
+        if ($Workload -eq 'web' -and (Test-IsFunctionAppKind $kind)) { continue }
+        if ($Workload -eq 'function' -and -not (Test-IsFunctionAppKind $kind)) { continue }
+        $list.Add((ConvertTo-ListItem $item))
     }
     return ,$list
 }
@@ -187,6 +194,24 @@ function Add-ArmDetails {
             $principal = Get-DictionaryValue $identity 'principalId'
             if ($principal) { $Record.principalId = [string]$principal }
         }
+        'functionApp' {
+            $hostName = [string](Get-DictionaryValue $props 'defaultHostName')
+            $Record.hostname = $hostName
+            if ($hostName) { $Record.webhookUrl = "https://$hostName/api/webhook" }
+            $fac = Get-DictionaryValue $props 'functionAppConfig'
+            $runtime = Get-DictionaryValue $fac 'runtime'
+            $runtimeName = Get-DictionaryValue $runtime 'name'
+            $runtimeVersion = Get-DictionaryValue $runtime 'version'
+            if ($runtimeName) { $Record.runtime = [string]$runtimeName }
+            if ($runtimeVersion) { $Record.runtimeVersion = [string]$runtimeVersion }
+            $identity = Get-DictionaryValue $arm 'identity'
+            $identityType = Get-DictionaryValue $identity 'type'
+            if ($identityType) { $Record.identityType = [string]$identityType }
+        }
+        'functionAppPlan' {
+            $reserved = Get-DictionaryValue $props 'reserved'
+            if ($null -ne $reserved) { $Record.linux = [bool]$reserved }
+        }
     }
     return $Record
 }
@@ -231,9 +256,14 @@ function Invoke-DiscoverPhase {
     $notSelected = New-Object System.Collections.Generic.List[object]
     $gaps = New-Object System.Collections.Generic.List[object]
 
-    foreach ($type in @('appConfiguration', 'keyVault', 'sqlServer', 'foundry', 'containerRegistry', 'storageAccount', 'appServicePlan', 'webApp')) {
+    foreach ($type in @('appConfiguration', 'keyVault', 'sqlServer', 'foundry', 'containerRegistry', 'storageAccount', 'functionAppPlan', 'functionApp', 'appServicePlan', 'webApp')) {
         $previous = $script:Inventory.resources[$type]
-        $candidates = Get-Candidates -All $all -Types $script:ResourceTypes[$type]
+        $workload = switch ($type) {
+            { $_ -in @('appServicePlan', 'webApp') } { 'web' }
+            { $_ -in @('functionAppPlan', 'functionApp') } { 'function' }
+            default { 'any' }
+        }
+        $candidates = Get-Candidates -All $all -Types $script:ResourceTypes[$type] -Workload $workload
         $choice = Select-StagingResource $candidates
         if (-not $choice.selected) {
             $missing = New-MissingRecord $type
