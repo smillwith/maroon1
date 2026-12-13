@@ -1,0 +1,11 @@
+@Maroon1.Api_HostAddress = https://localhost:7152
+
+GET {{Maroon1.Api_HostAddress}}/
+Accept: application/json
+
+###
+
+GET {{Maroon1.Api_HostAddress}}/health
+Accept: application/json
+
+###
