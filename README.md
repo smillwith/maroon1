@@ -1,6 +1,8 @@
 # maroon1
 
-Central **Twilio** wrapper and **webhook processing** service. This repository is a monorepo foundation: a .NET Minimal API, unit test project, documentation, Docker image, and GitHub Actions CI.
+Central **Twilio** SMS chat service for **Subscribers** and an Azure Foundry-backed **Agent**. This monorepo includes a .NET Minimal API, tests, documentation, Docker image, and GitHub Actions CI.
+
+**Chat MVP:** [docs/CHAT.md](docs/CHAT.md) · **Roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md)
 
 ## What's in the repo
 
@@ -9,7 +11,7 @@ Central **Twilio** wrapper and **webhook processing** service. This repository i
 | API | [`api/`](api/) — ASP.NET Core Minimal API (`net10.0`) |
 | Webhook function | [`functions/`](functions/) — Azure Functions isolated worker (`POST /api/webhook`) |
 | Tests | [`api.tests/`](api.tests/) — xUnit stub |
-| Docs | [`docs/OVERVIEW.md`](docs/OVERVIEW.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Docs | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) (index), [`docs/CHAT.md`](docs/CHAT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Container | [`Dockerfile`](Dockerfile) — Linux image for Azure App Service |
 | CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | Staging function deploy | [`.github/workflows/deploy-function-staging.yml`](.github/workflows/deploy-function-staging.yml) (`develop`) |
@@ -19,7 +21,7 @@ Central **Twilio** wrapper and **webhook processing** service. This repository i
 - **Webhooks (staging):** .NET 10 **Azure Functions** (Flex Consumption) — see [staging inventory](docs/environments/staging.md) for the `POST /api/webhook` URL
 - **Runtime:** .NET 10 in **Docker** on **Azure App Service** (Linux containers from **ACR**)
 - **Configuration:** **Azure App Configuration** (+ Key Vault) for all keys, connection strings, and third-party secrets
-- **Data:** **Azure SQL** (TBD); **Azure Blob Storage** for objects/artifacts (TBD)
+- **Data:** **Azure SQL** + **Dapper**; **Azure Blob Storage** for artifacts (TBD)
 - **Agents:** **Microsoft Foundry** (integration TBD)
 - **Delivery:** **GitHub** + **GitHub Actions** → ACR → App Service
 

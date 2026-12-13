@@ -1,6 +1,6 @@
 # Agent guide — maroon1
 
-Monorepo for **maroon1**, a Twilio wrapper and webhook processing service (foundation phase).
+Monorepo for **maroon1**, **Subscriber** SMS chat via Twilio and a Foundry-backed **Agent** (implementation in progress per roadmap).
 
 ## Layout
 
@@ -8,7 +8,12 @@ Monorepo for **maroon1**, a Twilio wrapper and webhook processing service (found
 - `functions/` — Azure Functions isolated worker (`Maroon1.Functions`), Twilio webhook at `POST /api/webhook`
 - `api.tests/` — xUnit (`Maroon1.Api.Tests`)
 - `maroon1.slnx` — solution file
-- `docs/OVERVIEW.md`, `docs/ARCHITECTURE.md` — product and system context
+- `docs/CHAT.md` — product domain (start here for chat work)
+- `docs/ROADMAP.md` — phases 1–3 implementation order
+- `docs/OVERVIEW.md`, `docs/ARCHITECTURE.md` — platform context
+- `docs/DATA-MODEL.md`, `docs/TWILIO-SMS.md`, `docs/AGENT-FOUNDRY.md` — technical designs
+- `docs/DECISIONS.md` — ADRs
+- `.cursor/plans/chat_mvp_twilio_first.plan.md` — implementation todos
 
 ## Commands
 
@@ -26,6 +31,10 @@ docker build -t maroon1-api .
 - Prefer minimal scope: extend `api/` incrementally; extract services when logic grows beyond trivial endpoints.
 - **Twilio webhooks** hit the staging **Azure Function** (`func-maroon1-stg`); **App Service** + **ACR** remain the documented path for the containerized Minimal API.
 - Target **App Configuration** for secrets/settings (`api/appsettings.develop.json` for local endpoint), **Azure SQL** / **Blob** / **Microsoft Foundry** per `docs/ARCHITECTURE.md`. Agentic dynamic startup: not yet implemented.
+- **Twilio-first** slice before any SPA test UI ([DECISIONS.md](docs/DECISIONS.md)).
+- **Subscriber** in code and SQL; **User** only as prose alias ([CHAT.md](docs/CHAT.md)).
+- **Dapper** for SQL; versioned scripts in `db/scripts/`—**no Entity Framework** ([DATA-MODEL.md](docs/DATA-MODEL.md)).
+- Target **ACR** + **App Service**, **App Configuration** for secrets (`api/appsettings.develop.json` for local endpoint), **Azure SQL** / **Blob** / **Foundry** per `docs/ARCHITECTURE.md`. Agentic dynamic startup: not yet implemented.
 - No secrets in source; use configuration providers and documented env vars.
 - CI: `.github/workflows/ci.yml`. Staging function CD: `.github/workflows/deploy-function-staging.yml` on `develop` (OIDC repo variables).
 
