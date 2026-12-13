@@ -24,7 +24,10 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 | Path | Purpose |
 |------|---------|
 | `api/` | ASP.NET Core Minimal API (`Maroon1.Api`) |
+| `functions/` | Azure Functions isolated worker (`Maroon1.Functions`) — Twilio webhook (`POST /api/webhook`) |
 | `api.tests/` | xUnit tests (`Maroon1.Api.Tests`) |
+| `docs/` | Architecture and operational documentation |
+| `.github/workflows/` | CI (`ci.yml`) and staging function deploy (`deploy-function-staging.yml` on `develop`) |
 | `docs/` | Architecture, chat domain, roadmap (see table below) |
 | `.github/workflows/` | CI (and future CD) pipelines |
 | `Dockerfile` | Container image for Azure App Service |
@@ -35,10 +38,13 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 |------|-----------|
 | Config & secrets | **Azure App Configuration** (+ **Key Vault** references) — all keys, connection strings, and third-party secrets |
 | Images | **Azure Container Registry (ACR)** ← GitHub Actions |
+| Webhook ingress (staging) | **Azure Functions** (Flex Consumption) — `func-maroon1-stg`, `POST /api/webhook` |
 | Hosting | **Azure App Service** (Linux containers from ACR) |
 | Data | **Azure SQL** + **Dapper** ([DATA-MODEL.md](DATA-MODEL.md)) |
 | Objects / files | **Azure Blob Storage** (TBD use cases) |
 | Agents | **Microsoft Foundry** (Azure AI agent platform; integration TBD) |
+| CI/CD | **GitHub Actions** → CI on `main`; zip-deploy function on `develop`; future push to ACR and App Service per environment |
+| Integration | **Twilio** webhooks (HTTPS to the function) and REST APIs |
 | CI/CD | **GitHub Actions** → build, test, push to ACR, deploy per environment |
 | Integration | **Twilio** SMS webhooks and REST ([TWILIO-SMS.md](TWILIO-SMS.md)) |
 

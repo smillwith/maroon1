@@ -9,13 +9,16 @@ Central **Twilio** SMS chat service for **Subscribers** and an Azure Foundry-bac
 | Component | Location |
 |-----------|----------|
 | API | [`api/`](api/) — ASP.NET Core Minimal API (`net10.0`) |
+| Webhook function | [`functions/`](functions/) — Azure Functions isolated worker (`POST /api/webhook`) |
 | Tests | [`api.tests/`](api.tests/) — xUnit stub |
 | Docs | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) (index), [`docs/CHAT.md`](docs/CHAT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Container | [`Dockerfile`](Dockerfile) — Linux image for Azure App Service |
 | CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Staging function deploy | [`.github/workflows/deploy-function-staging.yml`](.github/workflows/deploy-function-staging.yml) (`develop`) |
 
 ## Planned stack
 
+- **Webhooks (staging):** .NET 10 **Azure Functions** (Flex Consumption) — see [staging inventory](docs/environments/staging.md) for the `POST /api/webhook` URL
 - **Runtime:** .NET 10 in **Docker** on **Azure App Service** (Linux containers from **ACR**)
 - **Configuration:** **Azure App Configuration** (+ Key Vault) for all keys, connection strings, and third-party secrets
 - **Data:** **Azure SQL** + **Dapper**; **Azure Blob Storage** for artifacts (TBD)
