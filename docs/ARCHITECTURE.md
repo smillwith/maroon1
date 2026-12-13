@@ -9,6 +9,7 @@ This document describes the intended shape of **maroon1** as the solution grows.
 | **Azure App Configuration** | Central store for app settings, feature flags, Key Vault references; loaded at API startup when an endpoint is configured. |
 | **Azure Key Vault** (via App Configuration) | Twilio auth tokens, SQL connection strings, and other secrets—not stored in source control. |
 | **Azure Container Registry (ACR)** | Private registry for API container images built in GitHub Actions and pulled by App Service. |
+| **Azure Functions** (Flex Consumption) | Public **HTTPS webhook** entry for Twilio (`POST /api/webhook`); isolated .NET worker in staging. |
 | **Azure App Service** | Hosts the Linux container (from ACR) that runs the Minimal API. |
 | **Azure SQL** | **Subscriber** chat state: conversations, messages, Twilio idempotency—see [DATA-MODEL.md](DATA-MODEL.md). Access via **Dapper** (no EF). |
 | **Azure Blob Storage** | Object storage for payloads and artifacts (e.g. webhook bodies, media, exports)—exact buckets and lifecycle TBD. |
@@ -27,6 +28,8 @@ flowchart TB
   end
 
   subgraph azure [Azure]
+    FunctionApp[Azure Function - webhook]
+    WebhookFn[maroon1.Functions]
     AppService[App Service - Linux container]
     API[maroon1 API]
     AppConfig[App Configuration]
@@ -41,7 +44,8 @@ flowchart TB
     GH[GitHub Actions]
   end
 
-  Twilio -->|HTTPS webhooks| AppService
+  Twilio -->|HTTPS webhooks| FunctionApp
+  FunctionApp --> WebhookFn
   AppService --> API
   API --> AppConfig
   AppConfig --> KV
@@ -51,7 +55,15 @@ flowchart TB
   GH -->|build, push image| ACR
   ACR -->|pull| AppService
   GH -->|deploy| AppService
+  GH -->|zip deploy| FunctionApp
 ```
+
+## Webhook layer (`functions/`)
+
+- **Style:** Azure Functions **.NET isolated** worker (`functions/Maroon1.Functions`).
+- **Staging host:** existing Flex Consumption app in `rg-maroon1-staging` (see [environments/staging.md](environments/staging.md) for the current hostname and `POST /api/webhook` URL).
+- **Deploy:** [`.github/workflows/deploy-function-staging.yml`](../.github/workflows/deploy-function-staging.yml) on push to `develop` (OIDC; repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`). Federated credential subject: `repo:<org>/maroon1:ref:refs/heads/develop`.
+- **Foundation behavior:** anonymous `POST /api/webhook` returns a stub JSON acknowledgement; Twilio signature validation and App Configuration are not wired here yet.
 
 ## API layer (`api/`)
 
@@ -93,9 +105,11 @@ The current bootstrap is **static**: one configured App Configuration endpoint p
 
 Environment-specific workflow jobs (dev/staging/prod), Azure OIDC, and ACR login will be added when subscription and naming are finalized.
 
+Staging resource names, locations, and role-assignment status are listed in [environments/staging.md](environments/staging.md). `infra/staging/run.ps1` regenerates that page from the live resource group.
+
 ## Microsoft Foundry (planned)
 
-Foundry is the intended home for **agentic** capabilities that go beyond synchronous webhook handling (e.g. multi-step reasoning, tool use against Twilio or internal APIs). Boundaries between the Minimal API (webhook edge) and Foundry-hosted agents are TBD; likely the API remains the trusted Twilio entrypoint while agents run behind private networking and shared App Configuration keys.
+Foundry is the intended home for **agentic** capabilities that go beyond synchronous webhook handling (e.g. multi-step reasoning, tool use against Twilio or internal APIs). Boundaries between the **Functions webhook edge**, the Minimal API on App Service, and Foundry-hosted agents are TBD; likely the function remains the public Twilio callback URL while richer orchestration evolves behind shared App Configuration keys.
 
 ## Testing (`api.tests/`)
 
