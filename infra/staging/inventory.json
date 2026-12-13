@@ -1,0 +1,226 @@
+{
+  "subscriptionId": "dc9298eb-bce3-461f-8f8c-ba01eaa74ac7",
+  "subscriptionName": "Azure subscription 1",
+  "tenantId": "c02d2115-fb34-438a-b497-74cbbc6eaa55",
+  "signedInUser": {
+    "name": "ibrokeggs@gmail.com",
+    "objectId": "2b2d58a7-0e3d-42bf-b4a3-dd1cb1731320",
+    "type": "user"
+  },
+  "resourceGroup": "rg-maroon1-staging",
+  "preferredRegionOrder": [
+    "eastus",
+    "eastus2",
+    "southcentralus"
+  ],
+  "availableRegions": [
+    "eastus",
+    "eastus2",
+    "southcentralus"
+  ],
+  "selectedRegionForNewResources": "eastus",
+  "regionMismatches": [
+    {
+      "type": "sqlServer",
+      "name": "maroon1-stg",
+      "location": "southcentralus",
+      "selectedRegion": "eastus"
+    },
+    {
+      "type": "sqlDatabase",
+      "name": "Maroon1",
+      "location": "southcentralus",
+      "selectedRegion": "eastus"
+    }
+  ],
+  "gaps": [],
+  "notSelected": [],
+  "resources": {
+    "appConfiguration": {
+      "type": "appConfiguration",
+      "status": "selected",
+      "origin": "existing",
+      "name": "appcfg-maroon1-staging",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
+      "location": "eastus",
+      "kind": null,
+      "sku": "standard",
+      "endpoint": "https://appcfg-maroon1-staging.azconfig.io"
+    },
+    "keyVault": {
+      "type": "keyVault",
+      "status": "selected",
+      "origin": "existing",
+      "name": "kv-maroon1-staging",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "location": "eastus",
+      "kind": null,
+      "uri": "https://kv-maroon1-staging.vault.azure.net/",
+      "rbacEnabled": true
+    },
+    "sqlServer": {
+      "type": "sqlServer",
+      "status": "selected",
+      "origin": "existing",
+      "name": "maroon1-stg",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Sql/servers/maroon1-stg",
+      "location": "southcentralus",
+      "kind": "v12.0",
+      "fqdn": "maroon1-stg.database.windows.net"
+    },
+    "sqlDatabase": {
+      "type": "sqlDatabase",
+      "status": "selected",
+      "origin": "existing",
+      "name": "Maroon1",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Sql/servers/maroon1-stg/databases/Maroon1",
+      "location": "southcentralus",
+      "kind": "v12.0,user,vcore,serverless",
+      "sku": "GP_S_Gen5"
+    },
+    "foundry": {
+      "type": "foundry",
+      "status": "selected",
+      "origin": "existing",
+      "name": "foundry-chat-staging",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.CognitiveServices/accounts/foundry-chat-staging",
+      "location": "eastus",
+      "kind": "AIServices",
+      "sku": "S0",
+      "endpoint": "https://foundry-chat-staging.cognitiveservices.azure.com/",
+      "projects": [
+        "rg-maroon1-staging-proj"
+      ]
+    },
+    "containerRegistry": {
+      "type": "containerRegistry",
+      "status": "selected",
+      "origin": "existing",
+      "name": "maroon1stagingacr",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.ContainerRegistry/registries/maroon1stagingacr",
+      "location": "eastus",
+      "kind": null,
+      "sku": "Standard",
+      "loginServer": "maroon1stagingacr.azurecr.io",
+      "adminUserEnabled": false
+    },
+    "storageAccount": {
+      "type": "storageAccount",
+      "status": "selected",
+      "origin": "created",
+      "name": "stmaroon1staging",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging",
+      "location": "eastus",
+      "kind": "StorageV2",
+      "sku": "Standard_LRS",
+      "blobEndpoint": "https://stmaroon1staging.blob.core.windows.net/"
+    },
+    "appServicePlan": {
+      "type": "appServicePlan",
+      "status": "missing",
+      "origin": null,
+      "name": null,
+      "id": null,
+      "location": null,
+      "note": "Not created. Plan creation was rejected because the B1 quota is 0 in eastus, eastus2, and southcentralus. Request at least 1 B1 App Service instance (https://aka.ms/azure-quota, provider App Service), then re-run -Phase appservice."
+    },
+    "webApp": {
+      "type": "webApp",
+      "status": "missing",
+      "origin": null,
+      "name": null,
+      "id": null,
+      "location": null,
+      "note": "Not created because the App Service plan was not created."
+    }
+  },
+  "roleAssignments": [
+    {
+      "key": "web-acr",
+      "assignee": "Web app identity",
+      "assigneeKind": "webApp",
+      "role": "AcrPull",
+      "scope": "Container Registry",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.ContainerRegistry/registries/maroon1stagingacr",
+      "status": "blocked",
+      "detail": "Web app identity is not available.",
+      "assignmentId": ""
+    },
+    {
+      "key": "web-appconfig",
+      "assignee": "Web app identity",
+      "assigneeKind": "webApp",
+      "role": "App Configuration Data Reader",
+      "scope": "App Configuration",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
+      "status": "blocked",
+      "detail": "Web app identity is not available.",
+      "assignmentId": ""
+    },
+    {
+      "key": "web-kv",
+      "assignee": "Web app identity",
+      "assigneeKind": "webApp",
+      "role": "Key Vault Secrets User",
+      "scope": "Key Vault",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "status": "blocked",
+      "detail": "Web app identity is not available.",
+      "assignmentId": ""
+    },
+    {
+      "key": "web-storage",
+      "assignee": "Web app identity",
+      "assigneeKind": "webApp",
+      "role": "Storage Blob Data Contributor",
+      "scope": "Storage account",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging",
+      "status": "blocked",
+      "detail": "Web app identity is not available.",
+      "assignmentId": ""
+    },
+    {
+      "key": "web-foundry",
+      "assignee": "Web app identity",
+      "assigneeKind": "webApp",
+      "role": "Azure AI User",
+      "scope": "Microsoft Foundry",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.CognitiveServices/accounts/foundry-chat-staging",
+      "status": "blocked",
+      "detail": "Web app identity is not available.",
+      "assignmentId": ""
+    },
+    {
+      "key": "user-appconfig",
+      "assignee": "Signed-in user",
+      "assigneeKind": "signedInUser",
+      "role": "App Configuration Data Reader",
+      "scope": "App Configuration",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
+      "status": "assigned",
+      "detail": "Created on attempt 1.",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/3b670b2e-f924-40c1-b6e1-a05163ecc547"
+    },
+    {
+      "key": "user-kv",
+      "assignee": "Signed-in user",
+      "assigneeKind": "signedInUser",
+      "role": "Key Vault Secrets User",
+      "scope": "Key Vault",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/c2b4d4fb-ba2b-4d2f-8df1-6bc25240c878"
+    }
+  ],
+  "appSettings": {},
+  "sqlEntraAdmin": {
+    "set": true,
+    "login": "ibrokeggs@gmail.com",
+    "detail": "Firewall rules, passwords, and database users were not changed."
+  },
+  "webAppAcrUseManagedIdentityCreds": false,
+  "updatedAt": "2026-12-13T19:14:29.3767428Z",
+  "lastPhase": "appservice",
+  "appSettingsNote": "Not applied. No web app exists yet. Re-run -Phase settings after the App Service plan and web app are created."
+}

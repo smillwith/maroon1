@@ -84,6 +84,8 @@ The current bootstrap is **static**: one configured App Configuration endpoint p
 
 Environment-specific workflow jobs (dev/staging/prod), Azure OIDC, and ACR login will be added when subscription and naming are finalized.
 
+Staging resource names, locations, and role-assignment status are listed in [environments/staging.md](environments/staging.md). `infra/staging/run.ps1` regenerates that page from the live resource group.
+
 ## Microsoft Foundry (planned)
 
 Foundry is the intended home for **agentic** capabilities that go beyond synchronous webhook handling (e.g. multi-step reasoning, tool use against Twilio or internal APIs). Boundaries between the Minimal API (webhook edge) and Foundry-hosted agents are TBD; likely the API remains the trusted Twilio entrypoint while agents run behind private networking and shared App Configuration keys.
