@@ -1,7 +1,8 @@
 using Azure.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 
-namespace Maroon1.Api.Configuration;
+namespace Maroon1.Configuration;
 
 public static class Maroon1ConfigurationExtensions
 {
@@ -11,24 +12,31 @@ public static class Maroon1ConfigurationExtensions
     /// Loads optional local develop settings, then Azure App Configuration when an endpoint is configured.
     /// Keys, connection strings, and third-party secrets are expected to live in App Configuration (often via Key Vault references).
     /// </summary>
-    public static WebApplicationBuilder AddMaroon1Configuration(this WebApplicationBuilder builder)
+    public static IConfigurationBuilder AddMaroon1Configuration(this IConfigurationBuilder configuration)
     {
-        builder.Configuration.AddJsonFile(DevelopSettingsFileName, optional: true, reloadOnChange: true);
+        configuration.AddJsonFile(DevelopSettingsFileName, optional: true, reloadOnChange: true);
 
-        var endpoint = builder.Configuration["AzureAppConfiguration:Endpoint"];
+        var built = configuration.Build();
+        var endpoint = built["AzureAppConfiguration:Endpoint"];
         if (string.IsNullOrWhiteSpace(endpoint))
         {
-            return builder;
+            return configuration;
         }
 
+        var label = built["AzureAppConfiguration:Label"];
         var credential = new DefaultAzureCredential();
-        builder.Configuration.AddAzureAppConfiguration(options =>
+        configuration.AddAzureAppConfiguration(options =>
         {
-            options
+            var chain = options
                 .Connect(new Uri(endpoint), credential)
                 .ConfigureKeyVault(keyVault => keyVault.SetCredential(credential));
+
+            if (!string.IsNullOrWhiteSpace(label))
+            {
+                chain.Select(KeyFilter.Any, label);
+            }
         });
 
-        return builder;
+        return configuration;
     }
 }

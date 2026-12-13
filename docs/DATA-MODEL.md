@@ -12,6 +12,28 @@ Product context: [CHAT.md](CHAT.md). Naming ADR: [DECISIONS.md](DECISIONS.md#adr
 
 No `Users` table: the SMS party is always modeled as **Subscriber**.
 
+## Tables (foundation)
+
+### `WebhookRequestLogs`
+
+Raw ingress audit for `POST /api/webhook` on the staging function app (Postman, Twilio, or other callers). Created by [`db/scripts/001_create_webhook_request_logs.sql`](../db/scripts/001_create_webhook_request_logs.sql).
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `Id` | `uniqueidentifier` | PK |
+| `ReceivedAtUtc` | `datetime2` | UTC |
+| `HttpMethod` | `nvarchar(10)` | e.g. `POST` |
+| `RequestPath` | `nvarchar(500)` | e.g. `/api/webhook` |
+| `QueryString` | `nvarchar(2000)` | Optional |
+| `ContentType` | `nvarchar(200)` | Optional |
+| `Body` | `nvarchar(max)` | Raw body (JSON for Postman tests; form-urlencoded for Twilio) |
+| `ClientIp` | `nvarchar(100)` | From `X-Forwarded-For` when present |
+| `UserAgent` | `nvarchar(500)` | Optional |
+| `HeadersJson` | `nvarchar(max)` | Selected headers (Twilio signature, forwarding, correlation) |
+| `CorrelationId` | `uniqueidentifier` | From `X-Correlation-Id` or generated per request |
+
+Indexes: `ReceivedAtUtc` (desc), `CorrelationId`.
+
 ## Tables (MVP sketch)
 
 ### `Subscribers`

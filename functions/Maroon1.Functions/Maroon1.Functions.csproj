@@ -15,6 +15,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\lib\Maroon1.Configuration\Maroon1.Configuration.csproj" />
+    <ProjectReference Include="..\..\lib\Maroon1.Agent\Maroon1.Agent.csproj" />
+    <ProjectReference Include="..\..\lib\Maroon1.Persistence\Maroon1.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.develop.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="host.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

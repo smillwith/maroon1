@@ -21,18 +21,45 @@ End-to-end flow: [CHAT.md](CHAT.md). Message history: [DATA-MODEL.md](DATA-MODEL
 3. Append the current inbound SMS as the latest **user** message.
 4. Call the configured deployment; capture request id if returned for `Messages.AgentRequestId`.
 
-## Configuration (TBD)
+## Configuration
 
-Exact keys depend on your Foundry project setup. Document in App Configuration when known, for example:
+App Configuration section **`Agent`** (label `staging` in deployed environments). Placeholders **`TBD`** mean the integration is not active until you replace them.
 
 | Key | Purpose |
 |-----|---------|
-| `Agent:Endpoint` | Base URL for chat completions |
-| `Agent:DeploymentName` or `Agent:Model` | Model deployment |
-| `Agent:ApiKey` or Azure AD | Authentication (prefer managed identity / Entra in Azure) |
-| `Agent:TimeoutSeconds` | HTTP timeout |
+| `Agent:ServiceHost` | Base URL for the Foundry **threads / runs** API (no trailing slash). Example shape: `https://foundry-chat-staging.cognitiveservices.azure.com/openai/v1` — confirm against your project. |
+| `Agent:AgentId` | Foundry **agent** id (Assistants wire protocol `assistant_id`). |
+| `Agent:Model` | Optional per-run model override; leave `TBD` to use the agent’s configured model. |
+| `Agent:Instructions` | Optional per-run system instructions override; leave `TBD` to use the agent default. |
+| `Agent:ApiKey` | Optional; when empty, the function uses **Entra** (`DefaultAzureCredential`, scope `https://cognitiveservices.azure.com/.default`). |
+| `Agent:TimeoutSeconds` | Run polling timeout (default `120`). |
 
 Store secrets in Key Vault; never in git. Align with [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Test endpoint (staging function)
+
+`POST /api/agent/test` on **func-maroon1-stg** exercises the client before the SMS webhook pipeline uses it.
+
+**Request:** `Content-Type: application/json`
+
+```json
+{ "question": "What is maroon1?" }
+```
+
+**Success (200):** forwards `question` to a new Foundry **conversation** (thread), runs the configured agent, and returns:
+
+```json
+{
+  "answer": "...",
+  "conversationId": "thread_...",
+  "runId": "run_...",
+  "runStatus": "completed"
+}
+```
+
+**Errors:** `503` when `Agent:ServiceHost` / `Agent:AgentId` are still `TBD`; `502` when Foundry returns an error or the run does not complete.
+
+Implementation: [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) (`IAgentConversationClient` → `POST {ServiceHost}/threads/runs` with a new thread + user message, poll run, read latest assistant message).
 
 ## Errors and Subscriber experience
 
@@ -51,19 +78,11 @@ Store secrets in Key Vault; never in git. Align with [ARCHITECTURE.md](ARCHITECT
 
 Multi-step **Foundry agents** (tools, orchestration) may run behind private networking later. The API would likely remain the only Twilio-facing component; agents would receive structured events or call internal APIs. Boundaries: [ARCHITECTURE.md](ARCHITECTURE.md#microsoft-foundry-planned).
 
-## Interface sketch (implementation phase)
+## Client in repo
 
-```csharp
-// Illustrative — not in codebase yet
-public interface IAgentClient
-{
-    Task<AgentReply> GetReplyAsync(
-        Subscriber subscriber,
-        Conversation conversation,
-        IReadOnlyList<Message> recentMessages,
-        string inboundBody,
-        CancellationToken cancellationToken);
-}
-```
+| Type | Location |
+|------|----------|
+| `IAgentConversationClient` | [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) — ask a single question on a **new** conversation (MVP test path). |
+| SMS pipeline (planned) | Richer `IAgentClient` with Subscriber + SQL message history per [DATA-MODEL.md](DATA-MODEL.md). |
 
-Unit-test with a fake `IAgentClient` before wiring live Foundry calls in the webhook handler.
+Unit-test with a fake client before wiring live Foundry calls in the Twilio webhook handler.

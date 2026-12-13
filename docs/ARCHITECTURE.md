@@ -63,7 +63,10 @@ flowchart TB
 - **Style:** Azure Functions **.NET isolated** worker (`functions/Maroon1.Functions`).
 - **Staging host:** existing Flex Consumption app in `rg-maroon1-staging` (see [environments/staging.md](environments/staging.md) for the current hostname and `POST /api/webhook` URL).
 - **Deploy:** [`.github/workflows/deploy-function-staging.yml`](../.github/workflows/deploy-function-staging.yml) on push to `develop` (OIDC; repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`). Federated credential subject: `repo:<org>/maroon1:ref:refs/heads/develop`.
-- **Foundation behavior:** anonymous `POST /api/webhook` returns a stub JSON acknowledgement; Twilio signature validation and App Configuration are not wired here yet.
+- **Configuration:** `AddMaroon1Configuration()` from [`lib/Maroon1.Configuration`](../lib/Maroon1.Configuration/) (optional `appsettings.develop.json`, Azure App Configuration + Key Vault). Staging uses label `staging` when `AzureAppConfiguration:Label` is set.
+- **SQL logging:** When `ConnectionStrings:Maroon1` is present, each `POST /api/webhook` persists the raw body and request metadata to `WebhookRequestLogs` via **Dapper** ([`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/)). Apply [`db/scripts/001_create_webhook_request_logs.sql`](../db/scripts/001_create_webhook_request_logs.sql) before verifying in staging.
+- **Response:** JSON acknowledgement with `correlationId`, `persisted`, and optional `logId` / `persistenceError` (Twilio signature validation not implemented yet).
+- **Foundry test:** `POST /api/agent/test` forwards a JSON `question` to Foundry via [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) and returns the agent `answer` (configuration placeholders `TBD` until App Configuration is set — [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
 
 ## API layer (`api/`)
 

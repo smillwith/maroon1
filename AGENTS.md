@@ -5,7 +5,11 @@ Monorepo for **maroon1**, **Subscriber** SMS chat via Twilio and a Foundry-backe
 ## Layout
 
 - `api/` — .NET 10 Minimal API (`Maroon1.Api`), entrypoint `Program.cs`
-- `functions/` — Azure Functions isolated worker (`Maroon1.Functions`), Twilio webhook at `POST /api/webhook`
+- `functions/` — Azure Functions isolated worker (`Maroon1.Functions`), Twilio webhook at `POST /api/webhook` (SQL request logging when `ConnectionStrings:Maroon1` is set)
+- `lib/Maroon1.Configuration` — shared App Configuration bootstrap
+- `lib/Maroon1.Persistence` — Dapper SQL access (`WebhookRequestLogs`, future chat repositories)
+- `lib/Maroon1.Agent` — Foundry conversation client (`POST /api/agent/test`)
+- `db/scripts/` — versioned SQL DDL (apply manually until a migration runner exists)
 - `api.tests/` — xUnit (`Maroon1.Api.Tests`)
 - `maroon1.slnx` — solution file
 - `docs/CHAT.md` — product domain (start here for chat work)

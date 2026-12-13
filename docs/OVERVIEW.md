@@ -24,7 +24,9 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 | Path | Purpose |
 |------|---------|
 | `api/` | ASP.NET Core Minimal API (`Maroon1.Api`) |
-| `functions/` | Azure Functions isolated worker (`Maroon1.Functions`) — Twilio webhook (`POST /api/webhook`) |
+| `functions/` | Azure Functions isolated worker (`Maroon1.Functions`) — webhook (`POST /api/webhook`) with SQL audit logging |
+| `lib/` | Shared configuration and Dapper persistence |
+| `db/scripts/` | SQL DDL applied manually to Azure SQL |
 | `api.tests/` | xUnit tests (`Maroon1.Api.Tests`) |
 | `docs/` | Architecture and operational documentation |
 | `.github/workflows/` | CI (`ci.yml`) and staging function deploy (`deploy-function-staging.yml` on `develop`) |

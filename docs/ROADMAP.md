@@ -2,22 +2,23 @@
 
 Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed **Agent**. Decisions: [DECISIONS.md](DECISIONS.md). Product summary: [CHAT.md](CHAT.md).
 
-## Phase 0 — Documentation (current)
+## Phase 0 — Documentation
 
 - Domain docs, data model sketch, Twilio and Agent designs, ADRs.
-- No production webhook or SQL code in API yet.
 
-## Phase 1 — SQL + Dapper
+## Phase 1 — SQL + Dapper (in progress)
 
-| Deliverable | Notes |
+| Deliverable | Status |
 |-------------|--------|
-| `db/scripts/` | Initial schema: `Subscribers`, `Conversations`, `Messages` |
-| Connection registration | `ConnectionStrings:Maroon1` |
-| Dapper repositories | `ISubscriberRepository`, `IConversationRepository`, `IMessageRepository` |
-| Tests | Repository integration tests against local/test SQL when available |
-| Optional | Seed or admin path to create Subscribers |
+| Staging function deploy (`develop`) | Done — [deploy-function-staging.yml](../.github/workflows/deploy-function-staging.yml) |
+| `db/scripts/001_create_webhook_request_logs.sql` | Done — audit table for raw webhook ingress |
+| `lib/Maroon1.Persistence` | Done — Dapper + `ConnectionStrings:Maroon1` |
+| Webhook SQL logging (`POST /api/webhook`) | Done — body + metadata in `WebhookRequestLogs` |
+| Chat schema (`Subscribers`, `Conversations`, `Messages`) | Planned |
+| Subscriber / conversation / message repositories | Planned |
+| Repository integration tests | Planned |
 
-**Exit criteria:** Can insert and query Subscribers and Messages by phone and conversation without Twilio.
+**Exit criteria:** Can insert and query Subscribers and Messages by phone and conversation without Twilio. **Staging check:** Postman `POST` to the function webhook URL returns `persisted: true` after the script and connection string are in place (see [environments/staging.md](environments/staging.md#verify-webhook-sql-logging)).
 
 ## Phase 2 — Twilio inbound + outbound
 
@@ -30,16 +31,17 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 
 **Exit criteria:** Real SMS round-trip with logging; unknown Subscriber policy implemented or explicitly stubbed.
 
-## Phase 3 — Foundry Agent
+## Phase 3 — Foundry Agent (in progress)
 
-| Deliverable | Notes |
+| Deliverable | Status |
 |-------------|--------|
-| `IAgentClient` | Chat completions against Foundry / Azure OpenAI endpoint |
+| `IAgentConversationClient` + `Agent:*` config | Done — [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/); `TBD` placeholders until App Configuration is set |
+| `POST /api/agent/test` | Done — single-question conversation smoke test on staging function |
+| SMS `IAgentClient` with SQL history | Planned |
 | Webhook pipeline | Load context → Agent → persist outbound → SMS |
-| Configuration | App Configuration keys documented in [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md) |
 | Tests | Fake Agent in integration tests |
 
-**Exit criteria:** Subscriber receives model-generated reply based on recent SQL history.
+**Exit criteria:** Subscriber receives model-generated reply based on recent SQL history. **Staging check:** `POST /api/agent/test` with `question` returns `answer` after `Agent:ServiceHost` and `Agent:AgentId` are configured ([AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
 
 ## Phase 4 — Hardening and operations
 
