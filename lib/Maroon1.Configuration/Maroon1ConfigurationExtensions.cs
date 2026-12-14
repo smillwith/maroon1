@@ -29,15 +29,23 @@ public static class Maroon1ConfigurationExtensions
             return configuration;
         }
 
-        var credential = new DefaultAzureCredential();
-        configuration.AddAzureAppConfiguration(options =>
+        try
         {
-            options
-                .Connect(new Uri(endpoint), credential)
-                .ConfigureKeyVault(keyVault => keyVault.SetCredential(credential))
-                .Select(KeyFilter.Any, LabelFilter.Null)
-                .Select(KeyFilter.Any, StagingAppConfigurationLabel);
-        });
+            var credential = new DefaultAzureCredential();
+            configuration.AddAzureAppConfiguration(options =>
+            {
+                options
+                    .Connect(new Uri(endpoint), credential)
+                    .ConfigureKeyVault(keyVault => keyVault.SetCredential(credential))
+                    .Select(KeyFilter.Any, LabelFilter.Null)
+                    .Select(KeyFilter.Any, StagingAppConfigurationLabel);
+            }, optional: true);
+        }
+        catch (Exception ex)
+        {
+            // Isolated Functions indexes HTTP routes (including OPTIONS) only after the worker starts.
+            Console.Error.WriteLine($"Azure App Configuration skipped: {ex.Message}");
+        }
 
         return configuration;
     }
