@@ -94,7 +94,7 @@ Configure on **func-maroon1-stg** (portal or CLI) so the deployed worker can rea
 | `AzureAppConfiguration__Endpoint` | `https://appcfg-maroon1-staging.azconfig.io` |
 | Managed identity | User-assigned identity must have **App Configuration Data Reader** and **Key Vault Secrets User** on staging Key Vault (if connection string is a KV reference) |
 | App Configuration key | `ConnectionStrings:Maroon1` → Key Vault SQL connection string (any label, including unlabeled) |
-| App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName` (replace `TBD`; optional `Agent:TimeoutSeconds`) |
+| App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName` (replace `TBD`); `Auth:JwtSigningKey` (32+ chars, not `TBD`) |
 | Foundry access | Function identity **Azure AI User** on `foundry-chat-staging` (or API key via Key Vault) |
 | SQL firewall | Allow Azure services; function outbound from Azure qualifies |
 

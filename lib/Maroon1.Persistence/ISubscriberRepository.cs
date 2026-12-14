@@ -1,0 +1,8 @@
+namespace Maroon1.Persistence;
+
+public interface ISubscriberRepository
+{
+    Task<Subscriber?> GetByPhoneAsync(string phoneNumber, CancellationToken cancellationToken = default);
+
+    Task<Guid> InsertAsync(Subscriber subscriber, CancellationToken cancellationToken = default);
+}

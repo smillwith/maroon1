@@ -45,7 +45,7 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 
 ## Phase 4 — Hardening and operations
 
-- Subscriber **authentication** (mechanism TBD).
+- Subscriber **authentication**: web phone+password JWT done; SMS enrollment still TBD.
 - Context window tuning, observability (metrics, structured logs).
 - `GET /ready` SQL check in deployed environments (align with staging plan).
 - Error SMS copy, rate limits, monitoring.
@@ -55,7 +55,7 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 | Item | Notes |
 |------|--------|
 | **Hangfire** | Background jobs (retries, digest, scheduled messages)—requirements TBD |
-| **SPA harness** | HTTP UI to simulate chat without SMS—optional |
+| **SPA harness** | Chat UI still later; `web/` login/register exists |
 | **Blob archive** | Raw webhook payloads or exports |
 | **Foundry agents** | Tool-use and orchestration beyond chat completions |
 

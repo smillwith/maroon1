@@ -9,6 +9,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
         services.AddSingleton<IWebhookRequestLogRepository, WebhookRequestLogRepository>();
+        services.AddSingleton<ISubscriberRepository, SubscriberRepository>();
         return services;
     }
 }

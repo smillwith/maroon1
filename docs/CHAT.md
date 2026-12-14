@@ -58,12 +58,13 @@ Store values in **Azure App Configuration** / Key Vault in deployed environments
 | Twilio | `Twilio:AccountSid`, `Twilio:AuthToken`, `Twilio:MessagingServiceSid` or `Twilio:FromNumber`, `Twilio:WebhookAuthToken` (if distinct) |
 | Foundry / Azure OpenAI | TBD — e.g. endpoint, deployment/model name, API key reference (see [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)) |
 | App Configuration | `AzureAppConfiguration:Endpoint` |
+| Web auth | `Auth:JwtSigningKey`, `Auth:JwtIssuer`, `Auth:JwtAudience` |
 
 ## Open questions (TBD)
 
 | Topic | Notes |
 |-------|--------|
-| **Subscriber authentication** | PIN, allow-list only, magic link, or provisioned accounts—TBD before phase 4 hardening. |
+| **Subscriber authentication** | Web: E.164 phone + password ([ADR-004](DECISIONS.md#adr-004-web-subscriber-phonepassword)). SMS PIN / allow-list still TBD. |
 | **Conversation threading** | One active conversation per Subscriber vs. multiple; rules for starting a new thread. |
 | **Unknown phone numbers** | Reject, auto-provision Subscriber, or reply with enrollment message. |
 
@@ -71,7 +72,7 @@ Store values in **Azure App Configuration** / Key Vault in deployed environments
 
 - **Hangfire** or other background job hosts (documented for later).
 - Deployed **Foundry agents** with tools and multi-step orchestration.
-- **SPA** or web chat test harness (optional after Twilio path works).
+- **Web chat** UI (login/register SPA exists; in-app chat still later).
 - Voice, MMS, or channels beyond SMS.
 
 ## Related documents

@@ -67,6 +67,14 @@ flowchart TB
 - **SQL logging:** When `ConnectionStrings:Maroon1` is present, each `POST /api/webhook` persists the raw body and request metadata to `WebhookRequestLogs` via **Dapper** ([`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/)). Apply [`db/scripts/001_create_webhook_request_logs.sql`](../db/scripts/001_create_webhook_request_logs.sql) before verifying in staging.
 - **Response:** JSON acknowledgement with `correlationId`, `persisted`, and optional `logId` / `persistenceError` (Twilio signature validation not implemented yet).
 - **Foundry test:** `POST /api/agent/test` forwards a JSON `question` to Foundry via [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) and returns the agent `answer` (configuration placeholders `TBD` until App Configuration is set — [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
+- **Web auth:** `POST /api/auth/register` and `POST /api/auth/login` (Subscriber phone + password, JWT). OpenAPI at `GET /api/swagger.json` (UI `/api/swagger/ui`). Local CORS via `Host.CORS` in `local.settings.json` ([example](../functions/Maroon1.Functions/local.settings.json.example)). Apply [`db/scripts/002_create_subscribers.sql`](../db/scripts/002_create_subscribers.sql) and set `Auth:JwtSigningKey`.
+- **SPA:** [`web/`](../web/) TanStack Start; generated TanStack Query client from the Functions OpenAPI snapshot.
+
+## Web layer (`web/`)
+
+- **Stack:** TanStack Start, Tailwind CSS, TanStack Query, Hey API codegen from [`web/openapi.json`](../web/openapi.json).
+- **Routes:** `/`, `/login`, `/register`, `/terms`, `/privacy` (legal copy is placeholder).
+- **Hosting:** local `npm run dev` only in this slice.
 
 ## API layer (`api/`)
 

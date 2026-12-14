@@ -9,7 +9,8 @@ Central **Twilio** SMS chat service for **Subscribers** and an Azure Foundry-bac
 | Component | Location |
 |-----------|----------|
 | API | [`api/`](api/) — ASP.NET Core Minimal API (`net10.0`) |
-| Webhook function | [`functions/`](functions/) — Azure Functions isolated worker (`POST /api/webhook`, SQL audit log) |
+| Webhook function | [`functions/`](functions/) — Azure Functions isolated worker (webhook, auth, OpenAPI) |
+| Web | [`web/`](web/) — TanStack Start (login, register, Terms, Privacy) |
 | Shared libraries | [`lib/`](lib/) — configuration + Dapper persistence |
 | SQL scripts | [`db/scripts/`](db/scripts/) — apply to Azure SQL before enabling persistence |
 | Tests | [`api.tests/`](api.tests/) — xUnit stub |
@@ -42,6 +43,8 @@ dotnet build maroon1.slnx
 dotnet test maroon1.slnx
 dotnet run --project api/Maroon1.Api.csproj
 ```
+
+Web SPA (`web/`): `npm install && npm run codegen && npm run dev` (Functions on port 7071).
 
 Then open `https://localhost:5xxx/` (see console output) or call:
 
