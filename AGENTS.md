@@ -8,7 +8,7 @@ Monorepo for **maroon1**, **Subscriber** SMS chat via Twilio and a Foundry-backe
 - `functions/` — Azure Functions isolated worker (`Maroon1.Functions`): Twilio SMS `POST /api/webhook`, auth `POST /api/auth/register` and `/api/auth/login`, OpenAPI `GET /api/swagger.json`
 - `functions/Maroon1.Functions.Tests` — Twilio signature, SMS inbound, agent recap/reuse tests
 - `lib/Maroon1.Agent.Tests` — Foundry prompt builder tests
-- `web/` — TanStack Start SPA (login/register, Terms, Privacy); generated TanStack Query client from OpenAPI
+- `web/` — TanStack Start SPA (chat after login, register, Terms, Privacy); generated TanStack Query client from OpenAPI
 - `lib/Maroon1.Configuration` — shared App Configuration bootstrap
 - `lib/Maroon1.Persistence` — Dapper SQL access (`WebhookRequestLogs`, `Subscribers`, `Conversations`, `Messages`, `AgentRequestLogs`); Functions startup applies `db/scripts/`
 - `lib/Maroon1.Persistence.Tests` — xUnit tests for SQL script batching, embedding, and `IChatStore`

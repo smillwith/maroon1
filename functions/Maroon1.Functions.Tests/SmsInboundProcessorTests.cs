@@ -121,6 +121,9 @@ public class SmsInboundProcessorTests
         public Task<Subscriber?> GetByPhoneAsync(string phoneNumber, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.TryGetValue(phoneNumber, out var row) ? row : null);
 
+        public Task<Subscriber?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Values.FirstOrDefault(s => s.Id == id));
+
         public Task<Guid> InsertAsync(Subscriber subscriber, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }

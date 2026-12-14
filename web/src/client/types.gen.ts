@@ -22,6 +22,23 @@ export type AuthErrorResponse = {
     message: string;
 };
 
+export type ChatSendRequest = {
+    body: string;
+};
+
+export type ChatMessage = {
+    id: string;
+    role: 'user' | 'agent';
+    channel: string;
+    body: string;
+    createdAt: string;
+};
+
+export type ChatMessagesResponse = {
+    messages: Array<ChatMessage>;
+    agentStatus?: string | null;
+};
+
 export type RegisterData = {
     body: AuthCredentialsRequest;
     path?: never;
@@ -103,6 +120,68 @@ export type WebhookResponses = {
      */
     200: unknown;
 };
+
+export type ListChatMessagesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/chat/messages';
+};
+
+export type ListChatMessagesErrors = {
+    /**
+     * Missing or invalid JWT
+     */
+    401: AuthErrorResponse;
+    /**
+     * SQL or JWT not configured
+     */
+    503: AuthErrorResponse;
+};
+
+export type ListChatMessagesError = ListChatMessagesErrors[keyof ListChatMessagesErrors];
+
+export type ListChatMessagesResponses = {
+    /**
+     * Transcript window
+     */
+    200: ChatMessagesResponse;
+};
+
+export type ListChatMessagesResponse = ListChatMessagesResponses[keyof ListChatMessagesResponses];
+
+export type SendChatMessageData = {
+    body: ChatSendRequest;
+    path?: never;
+    query?: never;
+    url: '/api/chat/messages';
+};
+
+export type SendChatMessageErrors = {
+    /**
+     * Invalid body
+     */
+    400: AuthErrorResponse;
+    /**
+     * Missing or invalid JWT
+     */
+    401: AuthErrorResponse;
+    /**
+     * SQL or JWT not configured
+     */
+    503: AuthErrorResponse;
+};
+
+export type SendChatMessageError = SendChatMessageErrors[keyof SendChatMessageErrors];
+
+export type SendChatMessageResponses = {
+    /**
+     * Updated transcript window
+     */
+    200: ChatMessagesResponse;
+};
+
+export type SendChatMessageResponse = SendChatMessageResponses[keyof SendChatMessageResponses];
 
 export type AgentTestData = {
     body: {

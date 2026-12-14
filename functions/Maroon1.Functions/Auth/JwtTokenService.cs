@@ -37,4 +37,52 @@ public sealed class JwtTokenService(IOptions<AuthOptions> options)
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+    public bool TryReadSubscriberId(string? authorizationHeader, out Guid subscriberId)
+    {
+        subscriberId = Guid.Empty;
+        if (!IsConfigured || string.IsNullOrWhiteSpace(authorizationHeader))
+        {
+            return false;
+        }
+
+        const string prefix = "Bearer ";
+        if (!authorizationHeader.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var token = authorizationHeader[prefix.Length..].Trim();
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return false;
+        }
+
+        var handler = new JwtSecurityTokenHandler();
+        try
+        {
+            var principal = handler.ValidateToken(
+                token,
+                new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = _options.JwtIssuer,
+                    ValidateAudience = true,
+                    ValidAudience = _options.JwtAudience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.JwtSigningKey)),
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromMinutes(1),
+                },
+                out _);
+
+            var sub = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return Guid.TryParse(sub, out subscriberId);
+        }
+        catch
+        {
+            return false;
+        }
+    }
 }

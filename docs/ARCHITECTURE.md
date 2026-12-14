@@ -67,7 +67,7 @@ flowchart TB
 - **SQL logging:** When `ConnectionStrings:Maroon1` is present, each `POST /api/webhook` persists the raw body and request metadata to `WebhookRequestLogs` via **Dapper** ([`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/)). Functions startup applies [`db/scripts/`](../db/scripts/) (including webhook logs and subscribers).
 - **Response:** JSON acknowledgement with `correlationId`, `persisted`, optional `logId` / `persistenceError`, and `sms` pipeline result. Twilio form posts are signature-validated when `Twilio:AuthToken` is set.
 - **Foundry test:** `POST /api/agent/test` forwards a JSON `question` to Foundry via [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) and returns the agent `answer` (configuration placeholders `TBD` until App Configuration is set — [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
-- **Web auth:** `POST /api/auth/register` and `POST /api/auth/login` (Subscriber phone + password, JWT). OpenAPI at `GET /api/swagger.json` (UI `/api/swagger/ui`). Local CORS via `Host.CORS` in `local.settings.json` ([example](../functions/Maroon1.Functions/local.settings.json.example)). Set `Auth:JwtSigningKey`; `Subscribers` is created by the Functions schema migrator.
+- **Web auth:** `POST /api/auth/register` and `POST /api/auth/login` (Subscriber phone + password, JWT). OpenAPI at `GET /api/swagger.json` (UI `/api/swagger/ui`). Browser CORS: worker middleware + `OPTIONS /api/{*path}` using [`WebCorsOptions`](../functions/Maroon1.Functions/Auth/WebCorsOptions.cs) (local Vite origins plus optional `Web:Origin`). Set `Auth:JwtSigningKey`; `Subscribers` is created by the Functions schema migrator.
 - **SPA:** [`web/`](../web/) TanStack Start; generated TanStack Query client from the Functions OpenAPI snapshot.
 
 ## Web layer (`web/`)

@@ -55,7 +55,7 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 | Item | Notes |
 |------|--------|
 | **Hangfire** | Background jobs (retries, digest, scheduled messages)—requirements TBD |
-| **SPA harness** | Chat UI still later; `web/` login/register exists |
+| **SPA harness** | Chat UI first pass: signed-in home, last 20 messages, 1000-char composer |
 | **Blob archive** | Raw webhook payloads or exports |
 | **Foundry agents** | Tool-use and orchestration beyond chat completions |
 

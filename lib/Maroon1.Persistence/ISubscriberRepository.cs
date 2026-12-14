@@ -4,5 +4,7 @@ public interface ISubscriberRepository
 {
     Task<Subscriber?> GetByPhoneAsync(string phoneNumber, CancellationToken cancellationToken = default);
 
+    Task<Subscriber?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<Guid> InsertAsync(Subscriber subscriber, CancellationToken cancellationToken = default);
 }

@@ -72,8 +72,7 @@ Store values in **Azure App Configuration** / Key Vault in deployed environments
 
 - **Hangfire** or other background job hosts (documented for later).
 - Deployed **Foundry agents** with tools and multi-step orchestration.
-- **Web chat** UI (login/register SPA exists; in-app chat still later).
-- Voice, MMS, or channels beyond SMS.
+- Voice, MMS, or channels beyond SMS and the web Chat UI.
 
 ## Related documents
 
