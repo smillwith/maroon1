@@ -12,8 +12,8 @@ Central **Twilio** SMS chat service for **Subscribers** and an Azure Foundry-bac
 | Webhook function | [`functions/`](functions/) — Azure Functions isolated worker (webhook, auth, OpenAPI) |
 | Web | [`web/`](web/) — TanStack Start (login, register, Terms, Privacy) |
 | Shared libraries | [`lib/`](lib/) — configuration + Dapper persistence |
-| SQL scripts | [`db/scripts/`](db/scripts/) — apply to Azure SQL before enabling persistence |
-| Tests | [`api.tests/`](api.tests/) — xUnit stub |
+| SQL scripts | [`db/scripts/`](db/scripts/) — embedded in Persistence; Functions startup applies once per database |
+| Tests | [`api.tests/`](api.tests/), [`lib/Maroon1.Persistence.Tests/`](lib/Maroon1.Persistence.Tests/) — xUnit |
 | Docs | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) (index), [`docs/CHAT.md`](docs/CHAT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Container | [`Dockerfile`](Dockerfile) — Linux image for Azure App Service |
 | CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |

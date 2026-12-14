@@ -65,7 +65,8 @@ Schema evolution uses **versioned SQL scripts** (see [DATA-MODEL.md](DATA-MODEL.
 ### Consequences
 
 - Explicit SQL in scripts and repositories; no EF migrations.
-- **Open:** how scripts are applied in CI/CD (manual, `sqlcmd`, third-party runner)—to be decided before production.
+- **Staging Functions:** pending files in `db/scripts/` are applied at worker startup (embedded in Persistence, journaled in `dbo.SchemaScripts` by name). Host startup fails if a new script errors.
+- **Open:** Minimal API / container startup and a dedicated CI/CD `sqlcmd` step—still optional; not required for the Functions path.
 
 ---
 

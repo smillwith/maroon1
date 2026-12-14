@@ -15,6 +15,7 @@ builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOpt
 builder.Services.Configure<WebCorsOptions>(builder.Configuration.GetSection(WebCorsOptions.SectionName));
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddMaroon1Persistence();
+builder.Services.AddMaroon1DatabaseMigrations();
 builder.Services.AddMaroon1Agent(builder.Configuration);
 
 builder.Build().Run();

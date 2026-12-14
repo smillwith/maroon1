@@ -15,7 +15,7 @@ Default: `http://localhost:3000`. Functions should be running on `http://localho
 
 Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.settings.json` so CORS allows the web origin.
 
-Apply [`db/scripts/002_create_subscribers.sql`](../db/scripts/002_create_subscribers.sql) and set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`.
+Set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`. Functions startup applies `db/scripts/` (including `Subscribers`) when the connection string is set.
 
 ## OpenAPI / codegen
 

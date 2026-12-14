@@ -27,7 +27,7 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 | `functions/` | Azure Functions isolated worker — webhook, auth, OpenAPI (`GET /api/swagger.json`) |
 | `web/` | TanStack Start SPA (login, register, Terms, Privacy) |
 | `lib/` | Shared configuration and Dapper persistence |
-| `db/scripts/` | SQL DDL applied manually to Azure SQL |
+| `db/scripts/` | SQL DDL applied at Functions startup (journal `SchemaScripts`) |
 | `api.tests/` | xUnit tests (`Maroon1.Api.Tests`) |
 | `docs/` | Architecture and operational documentation |
 | `.github/workflows/` | CI (`ci.yml`) and staging function deploy (`deploy-function-staging.yml` on `develop`) |

@@ -6,13 +6,24 @@ Product context: [CHAT.md](CHAT.md). Naming ADR: [DECISIONS.md](DECISIONS.md#adr
 
 ## Schema management
 
-- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `001_create_webhook_request_logs.sql`, `002_create_subscribers.sql`).
-- Apply manually against Azure SQL (local or staging) until a migration runner or CD step is chosen—see open item in [DECISIONS.md](DECISIONS.md).
-- Scripts are idempotent where practical (`IF NOT EXISTS` for objects).
+- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `000_create_schema_scripts.sql`, `001_create_webhook_request_logs.sql`, `002_create_subscribers.sql`).
+- Scripts are **embedded** in [`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/) and applied on **Azure Functions** startup when `ConnectionStrings:Maroon1` is set (`AddMaroon1DatabaseMigrations()`). Unique by **file name**; each name runs **once per database** (journal table `SchemaScripts`).
+- Do not rename a script after it has been applied; add a new numbered file for further changes.
+- Scripts remain idempotent where practical (`IF NOT EXISTS` for objects). Failures fail Functions host startup (fail-fast).
+- Minimal API / CI `sqlcmd` apply is still TBD ([DECISIONS.md](DECISIONS.md)).
 
 No `Users` table: the SMS party is always modeled as **Subscriber**.
 
 ## Tables (foundation)
+
+### `SchemaScripts`
+
+Journal of applied schema files. Created by [`db/scripts/000_create_schema_scripts.sql`](../db/scripts/000_create_schema_scripts.sql).
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `Name` | `nvarchar(260)` | PK — script file name (e.g. `001_create_webhook_request_logs.sql`) |
+| `AppliedAtUtc` | `datetime2` | UTC; default `SYSUTCDATETIME()` |
 
 ### `WebhookRequestLogs`
 

@@ -100,9 +100,9 @@ Configure on **func-maroon1-stg** (portal or CLI) so the deployed worker can rea
 
 ### Verify webhook SQL logging
 
-1. Apply [`db/scripts/001_create_webhook_request_logs.sql`](../../db/scripts/001_create_webhook_request_logs.sql) on database **Maroon1** (`maroon1-stg.database.windows.net`).
-2. Ensure `ConnectionStrings:Maroon1` resolves in App Configuration (function app settings above).
-3. Deploy latest `develop` (or run the function locally with `appsettings.develop.json` and `ConnectionStrings__Maroon1` in `local.settings.json` `Values`).
+1. Ensure `ConnectionStrings:Maroon1` resolves in App Configuration (function app settings above).
+2. Deploy latest `develop` (or run the function locally with `appsettings.develop.json` and `ConnectionStrings__Maroon1` in `local.settings.json` `Values`). The first successful start applies pending files from `db/scripts/` and records them in `dbo.SchemaScripts`.
+3. Confirm journal rows: `SELECT Name, AppliedAtUtc FROM dbo.SchemaScripts ORDER BY Name;` (expect `000_create_schema_scripts.sql`, `001_create_webhook_request_logs.sql`, `002_create_subscribers.sql`).
 4. Postman **POST** `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook` with `Content-Type: application/json` and a JSON body, e.g. `{"test":"sql-logging"}`.
 5. Expect **200** with `persisted: true`, a `logId`, and a `correlationId` (optional header `X-Correlation-Id` to supply your own).
 6. Query SQL: `SELECT TOP 10 * FROM dbo.WebhookRequestLogs ORDER BY ReceivedAtUtc DESC;`
