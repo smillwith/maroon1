@@ -1,0 +1,317 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "maroon1 Functions",
+    "version": "1.0.0",
+    "description": "Subscriber SMS and web API hosted on Azure Functions."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:7071",
+      "description": "Local Functions host"
+    }
+  ],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "operationId": "register",
+        "tags": ["auth"],
+        "summary": "Register a Subscriber",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthCredentialsRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthTokenResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Phone already registered",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "SQL or JWT not configured",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "login",
+        "tags": ["auth"],
+        "summary": "Log in a Subscriber",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthCredentialsRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthTokenResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "SQL or JWT not configured",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhook": {
+      "post": {
+        "operationId": "webhook",
+        "tags": ["webhook"],
+        "summary": "Inbound webhook (Twilio or test)",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": { "schema": { "type": "object", "additionalProperties": true } },
+            "application/x-www-form-urlencoded": { "schema": { "type": "object", "additionalProperties": true } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Acknowledged" }
+        }
+      }
+    },
+    "/api/chat/messages": {
+      "get": {
+        "operationId": "listChatMessages",
+        "tags": ["chat"],
+        "summary": "Latest conversation messages",
+        "description": "Returns the most recent 20 accepted messages for the signed-in Subscriber.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Transcript window",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChatMessagesResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "SQL or JWT not configured",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendChatMessage",
+        "tags": ["chat"],
+        "summary": "Send a chat message",
+        "description": "Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChatSendRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated transcript window",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChatMessagesResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "SQL or JWT not configured",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/test": {
+      "post": {
+        "operationId": "agentTest",
+        "tags": ["agent"],
+        "summary": "Foundry agent smoke test",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": { "type": "string" }
+                },
+                "required": ["question"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Agent reply" },
+          "400": { "description": "Missing question" },
+          "502": { "description": "Agent call failed" },
+          "503": { "description": "Agent not configured" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AuthCredentialsRequest": {
+        "type": "object",
+        "required": ["phoneNumber", "password"],
+        "properties": {
+          "phoneNumber": {
+            "type": "string",
+            "description": "E.164 phone number",
+            "example": "+15551234567"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          }
+        }
+      },
+      "AuthTokenResponse": {
+        "type": "object",
+        "required": ["subscriberId", "token"],
+        "properties": {
+          "subscriberId": { "type": "string", "format": "uuid" },
+          "token": { "type": "string" }
+        }
+      },
+      "AuthErrorResponse": {
+        "type": "object",
+        "required": ["error", "message"],
+        "properties": {
+          "error": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      },
+      "ChatSendRequest": {
+        "type": "object",
+        "required": ["body"],
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "ChatMessage": {
+        "type": "object",
+        "required": ["id", "role", "channel", "body", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "role": { "type": "string", "enum": ["user", "agent"] },
+          "channel": { "type": "string" },
+          "body": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ChatMessagesResponse": {
+        "type": "object",
+        "required": ["messages"],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ChatMessage" }
+          },
+          "agentStatus": { "type": "string", "nullable": true }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

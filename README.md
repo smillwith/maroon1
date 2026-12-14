@@ -9,8 +9,11 @@ Central **Twilio** SMS chat service for **Subscribers** and an Azure Foundry-bac
 | Component | Location |
 |-----------|----------|
 | API | [`api/`](api/) — ASP.NET Core Minimal API (`net10.0`) |
-| Webhook function | [`functions/`](functions/) — Azure Functions isolated worker (`POST /api/webhook`) |
-| Tests | [`api.tests/`](api.tests/) — xUnit stub |
+| Webhook function | [`functions/`](functions/) — Azure Functions isolated worker (webhook, auth, OpenAPI) |
+| Web | [`web/`](web/) — TanStack Start (login, register, Terms, Privacy) |
+| Shared libraries | [`lib/`](lib/) — configuration + Dapper persistence |
+| SQL scripts | [`db/scripts/`](db/scripts/) — embedded in Persistence; Functions startup applies once per database |
+| Tests | [`api.tests/`](api.tests/), [`lib/Maroon1.Persistence.Tests/`](lib/Maroon1.Persistence.Tests/) — xUnit |
 | Docs | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) (index), [`docs/CHAT.md`](docs/CHAT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Container | [`Dockerfile`](Dockerfile) — Linux image for Azure App Service |
 | CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
@@ -40,6 +43,8 @@ dotnet build maroon1.slnx
 dotnet test maroon1.slnx
 dotnet run --project api/Maroon1.Api.csproj
 ```
+
+Web SPA (`web/`): `npm install && npm run codegen && npm run dev` (Functions on port 7071).
 
 Then open `https://localhost:5xxx/` (see console output) or call:
 

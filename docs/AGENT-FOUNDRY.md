@@ -1,6 +1,6 @@
-# Agent (Azure Foundry chat)
+# Agent (Azure Foundry)
 
-In **maroon1**, **Agent** means an application-layer client that sends **chat completion** requests to **Azure AI Foundry** (or the underlying Azure OpenAI-style endpoint exposed by your Foundry project). It is **not** a deployed Foundry “agent” with tools and threads in the MVP.
+In **maroon1**, **Agent** means an application-layer client that chats with a **prompt agent** in **Microsoft Foundry** via the [Foundry Projects SDK](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent?tabs=csharp) (`Azure.AI.Projects`, `Azure.AI.Extensions.OpenAI`). `POST /api/agent/test` still starts a **new** Foundry conversation. The SMS path (`AgentChatService`) **reuses** `Conversations.FoundryConversationId` / `FoundryLastResponseId` when present; otherwise it recaps older SQL history and sends the last **20** messages plus the latest Subscriber text.
 
 End-to-end flow: [CHAT.md](CHAT.md). Message history: [DATA-MODEL.md](DATA-MODEL.md).
 
@@ -8,31 +8,52 @@ End-to-end flow: [CHAT.md](CHAT.md). Message history: [DATA-MODEL.md](DATA-MODEL
 
 | Responsibility | Owner |
 |----------------|--------|
-| Twilio trust boundary, webhooks, SMS send | `api/` Minimal API |
-| Load Subscriber + recent `Messages` from SQL | Dapper repositories |
-| Build chat messages (system + history + latest user text) | `IAgentClient` (name TBD) |
-| Call Foundry / chat completions HTTP API | `IAgentClient` implementation |
-| Log outbound `Message` and send SMS | Webhook pipeline |
+| Twilio trust boundary, webhooks, SMS send | Azure Functions (`POST /api/webhook`) |
+| Load Subscriber + recent `Messages` from SQL | `IChatStore` |
+| Build recap + last-20 prompt | `AgentContextPrompt` + `AgentChatService` |
+| Call Foundry agent (Projects / Responses API) | `IAgentConversationClient.InvokeAsync` |
+| Log outbound `Message` and send SMS | `SmsInboundProcessor` |
 
-## Request construction
+## Configuration
 
-1. Resolve **Conversation** and load the last *N* messages (newest first, presented in chronological order to the model)—limits TBD.
-2. Add a **system** prompt (product tone, safety, “you are texting a Subscriber via SMS”).
-3. Append the current inbound SMS as the latest **user** message.
-4. Call the configured deployment; capture request id if returned for `Messages.AgentRequestId`.
-
-## Configuration (TBD)
-
-Exact keys depend on your Foundry project setup. Document in App Configuration when known, for example:
+App Configuration section **`Agent`**. Placeholders **`TBD`** mean the integration is not active until you replace them.
 
 | Key | Purpose |
 |-----|---------|
-| `Agent:Endpoint` | Base URL for chat completions |
-| `Agent:DeploymentName` or `Agent:Model` | Model deployment |
-| `Agent:ApiKey` or Azure AD | Authentication (prefer managed identity / Entra in Azure) |
-| `Agent:TimeoutSeconds` | HTTP timeout |
+| `Agent:ProjectEndpoint` | Project URL for `AIProjectClient`. Shape: `https://{resource}.services.ai.azure.com/api/projects/{project_name}` — e.g. `https://foundry-chat-staging.services.ai.azure.com/api/projects/rg-maroon1-staging-proj` (confirm in the Foundry portal). |
+| `Agent:AgentName` | Agent **name** in the portal (not a legacy Assistants `assistant_id`). |
+| `Agent:ServiceHost` | Legacy alias for `ProjectEndpoint` if only the old key is set. |
+| `Agent:AgentId` | Legacy alias for `AgentName` if only the old key is set. |
+| `Agent:TimeoutSeconds` | Per-request timeout (default `120`). |
 
-Store secrets in Key Vault; never in git. Align with [ARCHITECTURE.md](ARCHITECTURE.md).
+Authentication uses **Entra** via `DefaultAzureCredential` (local `az login`, managed identity on the function). Grant the function identity **Azure AI User** on the Foundry account. Store secrets in Key Vault; never in git. Align with [ARCHITECTURE.md](ARCHITECTURE.md).
+
+Reference: [Quickstart: Create a prompt agent (C# — Chat with the agent)](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent?tabs=csharp).
+
+## Test endpoint (staging function)
+
+`POST /api/agent/test` on **func-maroon1-stg** exercises the client before the SMS webhook pipeline uses it.
+
+**Request:** `Content-Type: application/json`
+
+```json
+{ "question": "What is maroon1?" }
+```
+
+**Success (200):** creates a new Foundry **conversation**, sends `question` to the configured agent, and returns:
+
+```json
+{
+  "answer": "...",
+  "conversationId": "...",
+  "responseId": "...",
+  "responseStatus": "Completed"
+}
+```
+
+**Errors:** `503` when `Agent:ProjectEndpoint` / `Agent:AgentName` are still `TBD`; `502` when Foundry returns an error or the response is empty.
+
+Implementation: [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) — `FoundryAgentConversationClient` mirrors the quickstart’s `CreateProjectConversation` + `GetProjectResponsesClientForAgent` + `CreateResponseAsync` flow.
 
 ## Errors and Subscriber experience
 
@@ -45,25 +66,18 @@ Store secrets in Key Vault; never in git. Align with [ARCHITECTURE.md](ARCHITECT
 ## Logging and privacy
 
 - Log correlation ids, Subscriber id, Conversation id, latency—not full message bodies in production unless required (policy TBD).
-- Agent request/response archival in **Blob** is a later option; MVP uses SQL `Messages` only.
+- Agent request/response archival in **Blob** is a later option. MVP writes **every** attempt (including errors and blocked/empty replies) to SQL `AgentRequestLogs`. `Messages` / `Conversations` receive only **accepted** Subscriber text and accepted assistant replies ([DATA-MODEL.md](DATA-MODEL.md)).
 
-## Future: Microsoft Foundry agents
+## Future: context and tools
 
-Multi-step **Foundry agents** (tools, orchestration) may run behind private networking later. The API would likely remain the only Twilio-facing component; agents would receive structured events or call internal APIs. Boundaries: [ARCHITECTURE.md](ARCHITECTURE.md#microsoft-foundry-planned).
+- Recap quality and Foundry conversation expiry retries can be tuned without changing the SQL transcript rules.
+- **Foundry tools / orchestration:** Same SDK; boundaries in [ARCHITECTURE.md](ARCHITECTURE.md#microsoft-foundry-planned).
 
-## Interface sketch (implementation phase)
+## Client in repo
 
-```csharp
-// Illustrative — not in codebase yet
-public interface IAgentClient
-{
-    Task<AgentReply> GetReplyAsync(
-        Subscriber subscriber,
-        Conversation conversation,
-        IReadOnlyList<Message> recentMessages,
-        string inboundBody,
-        CancellationToken cancellationToken);
-}
-```
+| Type | Location |
+|------|----------|
+| `IAgentConversationClient` | [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) — `AskAsync` (new conversation) and `InvokeAsync` (optional reuse of Foundry ids). |
+| `AgentChatService` | [`functions/Maroon1.Functions/Chat/AgentChatService.cs`](../functions/Maroon1.Functions/Chat/AgentChatService.cs) — SQL history, recap, `AgentRequestLogs`, accepted `Messages` only. |
 
-Unit-test with a fake `IAgentClient` before wiring live Foundry calls in the webhook handler.
+Unit-test with a fake client before wiring live Foundry calls in the Twilio webhook handler.

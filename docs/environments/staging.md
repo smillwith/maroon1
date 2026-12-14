@@ -56,6 +56,7 @@ None.
 - App Configuration: `https://appcfg-maroon1-staging.azconfig.io`
 - Key Vault: `https://kv-maroon1-staging.vault.azure.net/`
 - Twilio webhook (POST): `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook`
+- Foundry agent test (POST): `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/agent/test` — see [AGENT-FOUNDRY.md](../AGENT-FOUNDRY.md#test-endpoint-staging-function)
 
 ## Role assignments
 
@@ -83,5 +84,29 @@ Roles are assigned on the individual resource. A failed row is retried the next 
 Only non-secret settings are written: `WEBSITES_PORT`, `ASPNETCORE_ENVIRONMENT`, and `AzureAppConfiguration__Endpoint`.
 
 Not applied. No web app exists yet. Re-run -Phase settings after the App Service plan and web app are created.
+
+### Function app (webhook + SQL)
+
+Configure on **func-maroon1-stg** (portal or CLI) so the deployed worker can read App Configuration and SQL:
+
+| Setting | Purpose |
+|---------|---------|
+| `AzureAppConfiguration__Endpoint` | `https://appcfg-maroon1-staging.azconfig.io` |
+| Managed identity | User-assigned identity must have **App Configuration Data Reader** and **Key Vault Secrets User** on staging Key Vault (if connection string is a KV reference) |
+| App Configuration key | `ConnectionStrings:Maroon1` → Key Vault SQL connection string (any label, including unlabeled) |
+| App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName` (replace `TBD`); `Auth:JwtSigningKey` (32+ chars, not `TBD`); `Twilio:AccountSid`, `Twilio:AuthToken`, `Twilio:FromNumber` or `Twilio:MessagingServiceSid`, `Twilio:WebhookBaseUrl` (function HTTPS origin, no path) |
+| Foundry access | Function identity **Azure AI User** on `foundry-chat-staging` (or API key via Key Vault) |
+| SQL firewall | Allow Azure services; function outbound from Azure qualifies |
+
+### Verify webhook SQL logging
+
+1. Ensure `ConnectionStrings:Maroon1` resolves in App Configuration (function app settings above).
+2. Deploy latest `develop` (or run the function locally with `appsettings.develop.json` and `ConnectionStrings__Maroon1` in `local.settings.json` `Values`). The first successful start applies pending files from `db/scripts/` and records them in `dbo.SchemaScripts`.
+3. Confirm journal rows: `SELECT Name, AppliedAtUtc FROM dbo.SchemaScripts ORDER BY Name;` (expect `000`–`005` scripts).
+4. Postman **POST** `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook` with `Content-Type: application/json` and a JSON body, e.g. `{"test":"sql-logging"}`.
+5. Expect **200** with `persisted: true`, a `logId`, and a `correlationId` (optional header `X-Correlation-Id` to supply your own).
+6. Query SQL: `SELECT TOP 10 * FROM dbo.WebhookRequestLogs ORDER BY ReceivedAtUtc DESC;`
+
+If `persisted` is `false`, check `persistenceError`: `sql_not_configured` (missing connection string) or `sql_insert_failed` (firewall, schema not applied, or permissions). Function logs in Application Insights show the same correlation id.
 
 

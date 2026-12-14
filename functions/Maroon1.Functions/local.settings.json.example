@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "Twilio__AccountSid": "",
+    "Twilio__AuthToken": "",
+    "Twilio__FromNumber": "",
+    "Twilio__WebhookBaseUrl": "http://localhost:7071"
+  },
+  "Host": {
+    "CORS": "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173",
+    "CORSCredentials": false
+  }
+}

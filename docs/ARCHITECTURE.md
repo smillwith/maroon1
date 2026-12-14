@@ -63,7 +63,18 @@ flowchart TB
 - **Style:** Azure Functions **.NET isolated** worker (`functions/Maroon1.Functions`).
 - **Staging host:** existing Flex Consumption app in `rg-maroon1-staging` (see [environments/staging.md](environments/staging.md) for the current hostname and `POST /api/webhook` URL).
 - **Deploy:** [`.github/workflows/deploy-function-staging.yml`](../.github/workflows/deploy-function-staging.yml) on push to `develop` (OIDC; repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`). Federated credential subject: `repo:<org>/maroon1:ref:refs/heads/develop`.
-- **Foundation behavior:** anonymous `POST /api/webhook` returns a stub JSON acknowledgement; Twilio signature validation and App Configuration are not wired here yet.
+- **Configuration:** `AddMaroon1Configuration()` from [`lib/Maroon1.Configuration`](../lib/Maroon1.Configuration/) (optional `appsettings.develop.json`, Azure App Configuration + Key Vault). Loads unlabeled key-values and label `staging`; staging wins when the same key exists under both. No `AzureAppConfiguration:Label` app setting required.
+- **SQL logging:** When `ConnectionStrings:Maroon1` is present, each `POST /api/webhook` persists the raw body and request metadata to `WebhookRequestLogs` via **Dapper** ([`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/)). Functions startup applies [`db/scripts/`](../db/scripts/) (including webhook logs and subscribers).
+- **Response:** JSON acknowledgement with `correlationId`, `persisted`, optional `logId` / `persistenceError`, and `sms` pipeline result. Twilio form posts are signature-validated when `Twilio:AuthToken` is set.
+- **Foundry test:** `POST /api/agent/test` forwards a JSON `question` to Foundry via [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) and returns the agent `answer` (configuration placeholders `TBD` until App Configuration is set — [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
+- **Web auth:** `POST /api/auth/register` and `POST /api/auth/login` (Subscriber phone + password, JWT). OpenAPI at `GET /api/swagger.json` (UI `/api/swagger/ui`). Browser CORS: host `Host.CORS` / `func start --cors`, plus worker [`WebCorsMiddleware`](../functions/Maroon1.Functions/Auth/WebCorsMiddleware.cs) and explicit `OPTIONS` functions on `auth/register`, `auth/login`, `chat/messages`, and `agent/test` ([`WebCorsOptions`](../functions/Maroon1.Functions/Auth/WebCorsOptions.cs); local Vite origins plus optional `Web:Origin`). Set `Auth:JwtSigningKey`; `Subscribers` is created by the Functions schema migrator.
+- **SPA:** [`web/`](../web/) TanStack Start; generated TanStack Query client from the Functions OpenAPI snapshot.
+
+## Web layer (`web/`)
+
+- **Stack:** TanStack Start, Tailwind CSS, TanStack Query, Hey API codegen from [`web/openapi.json`](../web/openapi.json).
+- **Routes:** `/`, `/login`, `/register`, `/terms`, `/privacy` (legal copy is placeholder).
+- **Hosting:** local `npm run dev` only in this slice.
 
 ## API layer (`api/`)
 
@@ -88,7 +99,7 @@ flowchart TB
 ## Configuration & secrets
 
 - **Canonical store:** Azure App Configuration holds keys, connection strings, and third-party secrets (often as Key Vault references).
-- **Local:** Set the App Configuration store URL in [`api/appsettings.develop.json`](../api/appsettings.develop.json). The file is optional at runtime; when `Endpoint` is empty, the API runs on local `appsettings` and environment variables only.
+- **Local:** Set the App Configuration store URL in [`api/appsettings.develop.json`](../api/appsettings.develop.json) or [`functions/Maroon1.Functions/appsettings.develop.json`](../functions/Maroon1.Functions/appsettings.develop.json). The file is optional at runtime; when `Endpoint` is empty **or App Configuration cannot be reached** (optional provider), the process continues on local `appsettings` and environment variables. A hard fail here kills the isolated Functions worker before HTTP routes (including `OPTIONS`) are indexed.
 - **Authentication to App Configuration:** `DefaultAzureCredential` (local: Azure CLI, Visual Studio, or other dev credentials; Azure: managed identity on App Service).
 - **Deployed environments:** Prefer environment variables or App Service settings for `AzureAppConfiguration__Endpoint`; avoid baking environment-specific URLs into the container image.
 - **Never** commit real secrets to git. The App Configuration endpoint URL is not secret; credentials are obtained via Azure identity.

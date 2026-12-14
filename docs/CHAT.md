@@ -29,7 +29,7 @@ For platform context see [OVERVIEW.md](OVERVIEW.md) and [ARCHITECTURE.md](ARCHIT
 sequenceDiagram
   participant Sub as Subscriber
   participant Twilio as Twilio
-  participant API as maroon1_API
+  participant API as maroon1_Functions
   participant SQL as Azure_SQL
   participant Agent as Foundry_Chat
 
@@ -57,22 +57,22 @@ Store values in **Azure App Configuration** / Key Vault in deployed environments
 | SQL | `ConnectionStrings:Maroon1` |
 | Twilio | `Twilio:AccountSid`, `Twilio:AuthToken`, `Twilio:MessagingServiceSid` or `Twilio:FromNumber`, `Twilio:WebhookAuthToken` (if distinct) |
 | Foundry / Azure OpenAI | TBD — e.g. endpoint, deployment/model name, API key reference (see [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)) |
-| App Configuration | `AzureAppConfiguration:Endpoint`, optional `AzureAppConfiguration:Label` |
+| App Configuration | `AzureAppConfiguration:Endpoint` |
+| Web auth | `Auth:JwtSigningKey`, `Auth:JwtIssuer`, `Auth:JwtAudience` |
 
 ## Open questions (TBD)
 
 | Topic | Notes |
 |-------|--------|
-| **Subscriber authentication** | PIN, allow-list only, magic link, or provisioned accounts—TBD before phase 4 hardening. |
-| **Conversation threading** | One active conversation per Subscriber vs. multiple; rules for starting a new thread. |
-| **Unknown phone numbers** | Reject, auto-provision Subscriber, or reply with enrollment message. |
+| **Subscriber authentication** | Web: E.164 phone + password ([ADR-004](DECISIONS.md#adr-004-web-subscriber-phonepassword)). SMS PIN / allow-list still TBD. |
+| **Conversation threading** | MVP: one active conversation per Subscriber. |
+| **Unknown phone numbers** | MVP: enroll SMS, no `Conversations` row (Subscriber must register on the web). |
 
 ## MVP non-goals
 
 - **Hangfire** or other background job hosts (documented for later).
 - Deployed **Foundry agents** with tools and multi-step orchestration.
-- **SPA** or web chat test harness (optional after Twilio path works).
-- Voice, MMS, or channels beyond SMS.
+- Voice, MMS, or channels beyond SMS and the web Chat UI.
 
 ## Related documents
 
