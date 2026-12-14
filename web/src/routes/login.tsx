@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { loginMutation } from '../client/@tanstack/react-query.gen'
 import { useAuth } from '../lib/auth-context'
+import { Button } from '@/components/ui/button'
 import { formatApiError } from '../lib/api-error'
 
 export const Route = createFileRoute('/login')({ component: LoginPage })
@@ -53,13 +54,9 @@ function LoginPage() {
         />
       </label>
       {mutation.isError ? <p className="text-sm text-red-700">{formatApiError(mutation.error)}</p> : null}
-      <button
-        type="submit"
-        disabled={mutation.isPending}
-        className="w-full rounded-md bg-zinc-900 py-2 text-white disabled:opacity-60"
-      >
+      <Button type="submit" disabled={mutation.isPending} className="w-full">
         {mutation.isPending ? 'Signing in…' : 'Log in'}
-      </button>
+      </Button>
       <p className="text-sm text-zinc-600">
         Need an account?{' '}
         <Link to="/register" className="underline">

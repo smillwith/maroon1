@@ -10,7 +10,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'maroon1' },
+      { title: 'Maroon 1 - Chat App' },
     ],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),
@@ -35,31 +35,31 @@ function RootDocument() {
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-zinc-50 text-zinc-900">
-        <header className="border-b border-zinc-200 bg-white">
+      <body className="min-h-screen bg-maroon-surface text-zinc-900">
+        <header className="border-b border-maroon-dark/40 bg-maroon text-white">
           <nav className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3 text-sm">
-            <Link to="/" className="font-semibold text-zinc-900">
-              maroon1
+            <Link to="/" className="font-semibold text-white">
+              Maroon 1
             </Link>
             <div className="flex flex-wrap items-center gap-4">
-              <Link to="/terms" className="text-zinc-600 hover:text-zinc-900">
+              <Link to="/terms" className="text-white/85 hover:text-white">
                 Terms
               </Link>
-              <Link to="/privacy" className="text-zinc-600 hover:text-zinc-900">
+              <Link to="/privacy" className="text-white/85 hover:text-white">
                 Privacy
               </Link>
               {session ? (
-                <button type="button" className="text-zinc-600 hover:text-zinc-900" onClick={signOut}>
+                <button type="button" className="text-white/85 hover:text-white" onClick={signOut}>
                   Sign out
                 </button>
               ) : (
                 <>
-                  <Link to="/login" className="text-zinc-600 hover:text-zinc-900">
+                  <Link to="/login" className="text-white/85 hover:text-white">
                     Log in
                   </Link>
                   <Link
                     to="/register"
-                    className="rounded-md bg-zinc-900 px-3 py-1.5 font-medium text-white hover:bg-zinc-700"
+                    className="rounded-md bg-white px-3 py-1.5 font-medium text-maroon hover:bg-white/90"
                   >
                     Register
                   </Link>

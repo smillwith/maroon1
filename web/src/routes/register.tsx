@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { registerMutation } from '../client/@tanstack/react-query.gen'
 import { useAuth } from '../lib/auth-context'
+import { Button } from '@/components/ui/button'
 import { formatApiError } from '../lib/api-error'
 
 export const Route = createFileRoute('/register')({ component: RegisterPage })
@@ -43,7 +44,7 @@ function RegisterPage() {
     >
       <h1 className="text-2xl font-bold">Register</h1>
       <label className="block space-y-1">
-        <span className="text-sm font-medium">Phone number</span>
+        <span className="text-sm font-medium">Mobile number:</span>
         <input
           className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2"
           autoComplete="tel"
@@ -54,7 +55,7 @@ function RegisterPage() {
         />
       </label>
       <label className="block space-y-1">
-        <span className="text-sm font-medium">Password</span>
+        <span className="text-sm font-medium">Password: (8 characters minimum)</span>
         <input
           className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2"
           type="password"
@@ -66,7 +67,7 @@ function RegisterPage() {
         />
       </label>
       <label className="block space-y-1">
-        <span className="text-sm font-medium">Confirm password</span>
+        <span className="text-sm font-medium">Confirm password:</span>
         <input
           className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2"
           type="password"
@@ -98,13 +99,9 @@ function RegisterPage() {
       </label>
       {formError ? <p className="text-sm text-red-700">{formError}</p> : null}
       {mutation.isError ? <p className="text-sm text-red-700">{formatApiError(mutation.error)}</p> : null}
-      <button
-        type="submit"
-        disabled={mutation.isPending}
-        className="w-full rounded-md bg-zinc-900 py-2 text-white disabled:opacity-60"
-      >
+      <Button type="submit" disabled={mutation.isPending} className="w-full">
         {mutation.isPending ? 'Creating account…' : 'Register'}
-      </button>
+      </Button>
       <p className="text-sm text-zinc-600">
         Already registered?{' '}
         <Link to="/login" className="underline">

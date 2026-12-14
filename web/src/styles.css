@@ -1,5 +1,12 @@
-
 @import "tailwindcss";
+
+@theme {
+  --color-maroon: #800000;
+  --color-maroon-dark: #5c0000;
+  --color-maroon-surface: #f6ebe9;
+  --color-ring: var(--color-maroon);
+  --default-ring-color: var(--color-maroon);
+}
 
 * {
   box-sizing: border-box;
@@ -13,5 +20,15 @@ body,
 
 body {
   margin: 0;
+}
+
+@layer base {
+  :root {
+    accent-color: var(--color-maroon);
+  }
+
+  :where(button, input, textarea, select, a):focus-visible {
+    outline-color: var(--color-maroon);
+  }
 }
 
