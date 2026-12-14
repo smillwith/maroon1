@@ -60,3 +60,7 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# "web" directory
+web/dist/
+web/node_modules/
