@@ -1,6 +1,6 @@
 # Agent (Azure Foundry)
 
-In **maroon1**, **Agent** means an application-layer client that chats with a **prompt agent** in **Microsoft Foundry** via the [Foundry Projects SDK](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent?tabs=csharp) (`Azure.AI.Projects`, `Azure.AI.Extensions.OpenAI`). The MVP test path uses the quickstart’s **Chat with the agent** pattern: create a project **conversation**, call `CreateResponse` through a `ProjectResponsesClient` scoped to the agent—**no** subscriber/SQL context in this phase.
+In **maroon1**, **Agent** means an application-layer client that chats with a **prompt agent** in **Microsoft Foundry** via the [Foundry Projects SDK](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent?tabs=csharp) (`Azure.AI.Projects`, `Azure.AI.Extensions.OpenAI`). `POST /api/agent/test` still starts a **new** Foundry conversation. The SMS path (`AgentChatService`) **reuses** `Conversations.FoundryConversationId` / `FoundryLastResponseId` when present; otherwise it recaps older SQL history and sends the last **20** messages plus the latest Subscriber text.
 
 End-to-end flow: [CHAT.md](CHAT.md). Message history: [DATA-MODEL.md](DATA-MODEL.md).
 
@@ -8,11 +8,11 @@ End-to-end flow: [CHAT.md](CHAT.md). Message history: [DATA-MODEL.md](DATA-MODEL
 
 | Responsibility | Owner |
 |----------------|--------|
-| Twilio trust boundary, webhooks, SMS send | `api/` Minimal API |
-| Load Subscriber + recent `Messages` from SQL | Dapper repositories |
-| Build chat messages (system + history + latest user text) | Planned `IAgentClient` |
-| Call Foundry agent (Projects / Responses API) | `IAgentConversationClient` (test path today) |
-| Log outbound `Message` and send SMS | Webhook pipeline |
+| Twilio trust boundary, webhooks, SMS send | Azure Functions (`POST /api/webhook`) |
+| Load Subscriber + recent `Messages` from SQL | `IChatStore` |
+| Build recap + last-20 prompt | `AgentContextPrompt` + `AgentChatService` |
+| Call Foundry agent (Projects / Responses API) | `IAgentConversationClient.InvokeAsync` |
+| Log outbound `Message` and send SMS | `SmsInboundProcessor` |
 
 ## Configuration
 
@@ -66,18 +66,18 @@ Implementation: [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) — `FoundryAgentCo
 ## Logging and privacy
 
 - Log correlation ids, Subscriber id, Conversation id, latency—not full message bodies in production unless required (policy TBD).
-- Agent request/response archival in **Blob** is a later option; MVP uses SQL `Messages` only.
+- Agent request/response archival in **Blob** is a later option. MVP writes **every** attempt (including errors and blocked/empty replies) to SQL `AgentRequestLogs`. `Messages` / `Conversations` receive only **accepted** Subscriber text and accepted assistant replies ([DATA-MODEL.md](DATA-MODEL.md)).
 
 ## Future: context and tools
 
-- **Phase 3+ SMS:** Reuse or create `ProjectConversation` per Subscriber `Conversation` and pass SQL message history via conversation items or `CreateResponseOptions` (not implemented yet).
+- Recap quality and Foundry conversation expiry retries can be tuned without changing the SQL transcript rules.
 - **Foundry tools / orchestration:** Same SDK; boundaries in [ARCHITECTURE.md](ARCHITECTURE.md#microsoft-foundry-planned).
 
 ## Client in repo
 
 | Type | Location |
 |------|----------|
-| `IAgentConversationClient` | [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) — single question on a **new** Foundry conversation (MVP test path). |
-| SMS pipeline (planned) | Richer `IAgentClient` with Subscriber + SQL message history per [DATA-MODEL.md](DATA-MODEL.md). |
+| `IAgentConversationClient` | [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) — `AskAsync` (new conversation) and `InvokeAsync` (optional reuse of Foundry ids). |
+| `AgentChatService` | [`functions/Maroon1.Functions/Chat/AgentChatService.cs`](../functions/Maroon1.Functions/Chat/AgentChatService.cs) — SQL history, recap, `AgentRequestLogs`, accepted `Messages` only. |
 
 Unit-test with a fake client before wiring live Foundry calls in the Twilio webhook handler.

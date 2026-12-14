@@ -35,8 +35,8 @@ function RootDocument() {
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-maroon-surface text-zinc-900">
-        <header className="border-b border-maroon-dark/40 bg-maroon text-white">
+      <body className="flex min-h-screen flex-col bg-maroon-surface text-zinc-900">
+        <header className="shrink-0 border-b border-maroon-dark/40 bg-maroon text-white">
           <nav className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3 text-sm">
             <Link to="/" className="font-semibold text-white">
               Maroon 1
@@ -68,7 +68,7 @@ function RootDocument() {
             </div>
           </nav>
         </header>
-        <main className="mx-auto max-w-3xl px-4 py-10">
+        <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 py-6">
           <Outlet />
         </main>
         <Scripts />

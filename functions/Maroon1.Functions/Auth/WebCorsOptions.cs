@@ -27,4 +27,8 @@ public sealed class WebCorsOptions
 
         return [.. origins];
     }
+
+    public bool IsAllowedOrigin(string? origin) =>
+        !string.IsNullOrWhiteSpace(origin)
+        && ResolveOrigins().Contains(origin, StringComparer.OrdinalIgnoreCase);
 }

@@ -5,12 +5,14 @@ Monorepo for **maroon1**, **Subscriber** SMS chat via Twilio and a Foundry-backe
 ## Layout
 
 - `api/` — .NET 10 Minimal API (`Maroon1.Api`), entrypoint `Program.cs`
-- `functions/` — Azure Functions isolated worker (`Maroon1.Functions`): Twilio webhook `POST /api/webhook`, auth `POST /api/auth/register` and `/api/auth/login`, OpenAPI `GET /api/swagger.json`
-- `web/` — TanStack Start SPA (login/register, Terms, Privacy); generated TanStack Query client from OpenAPI
+- `functions/` — Azure Functions isolated worker (`Maroon1.Functions`): Twilio SMS `POST /api/webhook`, auth `POST /api/auth/register` and `/api/auth/login`, OpenAPI `GET /api/swagger.json`
+- `functions/Maroon1.Functions.Tests` — Twilio signature, SMS inbound, agent recap/reuse tests
+- `lib/Maroon1.Agent.Tests` — Foundry prompt builder tests
+- `web/` — TanStack Start SPA (chat after login, register, Terms, Privacy); generated TanStack Query client from OpenAPI
 - `lib/Maroon1.Configuration` — shared App Configuration bootstrap
-- `lib/Maroon1.Persistence` — Dapper SQL access (`WebhookRequestLogs`, `Subscribers`); Functions startup applies `db/scripts/`
-- `lib/Maroon1.Persistence.Tests` — xUnit tests for SQL script batching and embedding
-- `lib/Maroon1.Agent` — Foundry conversation client (`POST /api/agent/test`)
+- `lib/Maroon1.Persistence` — Dapper SQL access (`WebhookRequestLogs`, `Subscribers`, `Conversations`, `Messages`, `AgentRequestLogs`); Functions startup applies `db/scripts/`
+- `lib/Maroon1.Persistence.Tests` — xUnit tests for SQL script batching, embedding, and `IChatStore`
+- `lib/Maroon1.Agent` — Foundry client (`AskAsync` / `InvokeAsync`); SMS uses `AgentChatService` on Functions
 - `db/scripts/` — versioned SQL DDL; embedded in Persistence and applied once per database on Functions startup (`SchemaScripts`)
 - `api.tests/` — xUnit (`Maroon1.Api.Tests`)
 - `maroon1.slnx` — solution file
@@ -28,7 +30,8 @@ dotnet restore maroon1.slnx
 dotnet build maroon1.slnx
 dotnet test maroon1.slnx
 dotnet run --project api/Maroon1.Api.csproj
-func start --csharp-isolated --project functions/Maroon1.Functions/Maroon1.Functions.csproj
+func start --cors http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173
+# run from functions/Maroon1.Functions (not --csharp-isolated; that flag is not valid)
 cd web && npm install && npm run codegen && npm run dev
 docker build -t maroon1-api .
 ```
@@ -40,7 +43,7 @@ docker build -t maroon1-api .
 - Target **App Configuration** for secrets/settings (`api/appsettings.develop.json` for local endpoint), **Azure SQL** / **Blob** / **Microsoft Foundry** per `docs/ARCHITECTURE.md`. Agentic dynamic startup: not yet implemented.
 - **Twilio-first** SMS path remains the chat MVP; the **web** SPA is Subscriber phone+password auth ([DECISIONS.md](docs/DECISIONS.md)).
 - **Subscriber** in code and SQL; **User** only as prose alias ([CHAT.md](docs/CHAT.md)).
-- **Dapper** for SQL; versioned scripts in `db/scripts/` applied on Functions startup—**no Entity Framework** ([DATA-MODEL.md](docs/DATA-MODEL.md)).
+- **Dapper** for SQL; versioned scripts in `db/scripts/` applied on Functions startup—**no Entity Framework** ([DATA-MODEL.md](docs/DATA-MODEL.md)). `IChatStore` appends accepted `Messages` only; raw agent attempts go to `AgentRequestLogs`.
 - Target **ACR** + **App Service**, **App Configuration** for secrets (`api/appsettings.develop.json` for local endpoint), **Azure SQL** / **Blob** / **Foundry** per `docs/ARCHITECTURE.md`. Agentic dynamic startup: not yet implemented.
 - No secrets in source; use configuration providers and documented env vars.
 - CI: `.github/workflows/ci.yml`. Staging function CD: `.github/workflows/deploy-function-staging.yml` on `develop` (OIDC repo variables).

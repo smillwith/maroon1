@@ -13,7 +13,7 @@ npm run dev
 
 Default: `http://localhost:3000`. Functions should be running on `http://localhost:7071` (`VITE_FUNCTIONS_BASE_URL`).
 
-Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.settings.json` so CORS allows the web origin.
+Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.settings.json`. Functions worker CORS allows `http://localhost:3000` (and optional `Web:Origin` in App Configuration).
 
 Set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`. Functions startup applies `db/scripts/` (including `Subscribers`) when the connection string is set.
 
@@ -28,7 +28,7 @@ Set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`. Func
 
 | Path | Page |
 |------|------|
-| `/` | Home |
+| `/` | Chat (signed in) or welcome (signed out) |
 | `/login` | Log in |
 | `/register` | Register (accepts Terms + Privacy) |
 | `/terms` | Placeholder Terms of Service |

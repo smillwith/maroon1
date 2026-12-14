@@ -94,7 +94,7 @@ Configure on **func-maroon1-stg** (portal or CLI) so the deployed worker can rea
 | `AzureAppConfiguration__Endpoint` | `https://appcfg-maroon1-staging.azconfig.io` |
 | Managed identity | User-assigned identity must have **App Configuration Data Reader** and **Key Vault Secrets User** on staging Key Vault (if connection string is a KV reference) |
 | App Configuration key | `ConnectionStrings:Maroon1` → Key Vault SQL connection string (any label, including unlabeled) |
-| App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName` (replace `TBD`); `Auth:JwtSigningKey` (32+ chars, not `TBD`) |
+| App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName` (replace `TBD`); `Auth:JwtSigningKey` (32+ chars, not `TBD`); `Twilio:AccountSid`, `Twilio:AuthToken`, `Twilio:FromNumber` or `Twilio:MessagingServiceSid`, `Twilio:WebhookBaseUrl` (function HTTPS origin, no path) |
 | Foundry access | Function identity **Azure AI User** on `foundry-chat-staging` (or API key via Key Vault) |
 | SQL firewall | Allow Azure services; function outbound from Azure qualifies |
 
@@ -102,7 +102,7 @@ Configure on **func-maroon1-stg** (portal or CLI) so the deployed worker can rea
 
 1. Ensure `ConnectionStrings:Maroon1` resolves in App Configuration (function app settings above).
 2. Deploy latest `develop` (or run the function locally with `appsettings.develop.json` and `ConnectionStrings__Maroon1` in `local.settings.json` `Values`). The first successful start applies pending files from `db/scripts/` and records them in `dbo.SchemaScripts`.
-3. Confirm journal rows: `SELECT Name, AppliedAtUtc FROM dbo.SchemaScripts ORDER BY Name;` (expect `000_create_schema_scripts.sql`, `001_create_webhook_request_logs.sql`, `002_create_subscribers.sql`).
+3. Confirm journal rows: `SELECT Name, AppliedAtUtc FROM dbo.SchemaScripts ORDER BY Name;` (expect `000`–`005` scripts).
 4. Postman **POST** `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook` with `Content-Type: application/json` and a JSON body, e.g. `{"test":"sql-logging"}`.
 5. Expect **200** with `persisted: true`, a `logId`, and a `correlationId` (optional header `X-Correlation-Id` to supply your own).
 6. Query SQL: `SELECT TOP 10 * FROM dbo.WebhookRequestLogs ORDER BY ReceivedAtUtc DESC;`

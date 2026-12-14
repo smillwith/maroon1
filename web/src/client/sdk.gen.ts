@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgentTestData, AgentTestErrors, AgentTestResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, WebhookData, WebhookResponses } from './types.gen';
+import type { AgentTestData, AgentTestErrors, AgentTestResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, SendChatMessageData, SendChatMessageErrors, SendChatMessageResponses, WebhookData, WebhookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -51,6 +51,32 @@ export const webhook = <ThrowOnError extends boolean = false>(options?: Options<
     headers: {
         'Content-Type': 'application/json',
         ...options?.headers
+    }
+});
+
+/**
+ * Latest conversation messages
+ *
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber.
+ */
+export const listChatMessages = <ThrowOnError extends boolean = false>(options?: Options<ListChatMessagesData, ThrowOnError>): RequestResult<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError> => (options?.client ?? client).get<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat/messages',
+    ...options
+});
+
+/**
+ * Send a chat message
+ *
+ * Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.
+ */
+export const sendChatMessage = <ThrowOnError extends boolean = false>(options: Options<SendChatMessageData, ThrowOnError>): RequestResult<SendChatMessageResponses, SendChatMessageErrors, ThrowOnError> => (options.client ?? client).post<SendChatMessageResponses, SendChatMessageErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat/messages',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
     }
 });
 

@@ -1,3 +1,4 @@
+using Maroon1.Functions.Chat;
 using Maroon1.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,7 @@ namespace Maroon1.Functions;
 public class WebhookFunction(
     IWebhookRequestLogRepository requestLogRepository,
     ISqlConnectionFactory sqlConnectionFactory,
+    SmsInboundProcessor smsInbound,
     ILogger<WebhookFunction> logger)
 {
     [Function("Webhook")]
@@ -17,7 +19,7 @@ public class WebhookFunction(
         CancellationToken cancellationToken)
     {
         var correlationId = WebhookRequestMetadata.ResolveCorrelationId(req);
-        var (_, logInsert) = await WebhookRequestMetadata.CaptureAsync(req, correlationId, cancellationToken);
+        var (body, logInsert) = await WebhookRequestMetadata.CaptureAsync(req, correlationId, cancellationToken);
 
         Guid? logId = null;
         string? persistenceError = null;
@@ -49,6 +51,27 @@ public class WebhookFunction(
             }
         }
 
+        var (smsStatus, sms) = await smsInbound.ProcessAsync(
+            req,
+            body,
+            req.ContentType,
+            correlationId,
+            cancellationToken);
+
+        if (smsStatus == StatusCodes.Status403Forbidden)
+        {
+            return new ObjectResult(new
+            {
+                error = "invalid_twilio_signature",
+                correlationId,
+                persisted = logId.HasValue,
+                logId,
+            })
+            {
+                StatusCode = StatusCodes.Status403Forbidden,
+            };
+        }
+
         return new OkObjectResult(new
         {
             status = "received",
@@ -57,6 +80,7 @@ public class WebhookFunction(
             persisted = logId.HasValue,
             logId,
             persistenceError,
+            sms,
         });
     }
 }

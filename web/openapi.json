@@ -127,6 +127,90 @@
         }
       }
     },
+    "/api/chat/messages": {
+      "get": {
+        "operationId": "listChatMessages",
+        "tags": ["chat"],
+        "summary": "Latest conversation messages",
+        "description": "Returns the most recent 20 accepted messages for the signed-in Subscriber.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Transcript window",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChatMessagesResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "SQL or JWT not configured",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendChatMessage",
+        "tags": ["chat"],
+        "summary": "Send a chat message",
+        "description": "Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChatSendRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated transcript window",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChatMessagesResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "SQL or JWT not configured",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agent/test": {
       "post": {
         "operationId": "agentTest",
@@ -186,6 +270,39 @@
         "properties": {
           "error": { "type": "string" },
           "message": { "type": "string" }
+        }
+      },
+      "ChatSendRequest": {
+        "type": "object",
+        "required": ["body"],
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "ChatMessage": {
+        "type": "object",
+        "required": ["id", "role", "channel", "body", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "role": { "type": "string", "enum": ["user", "agent"] },
+          "channel": { "type": "string" },
+          "body": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ChatMessagesResponse": {
+        "type": "object",
+        "required": ["messages"],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ChatMessage" }
+          },
+          "agentStatus": { "type": "string", "nullable": true }
         }
       }
     },

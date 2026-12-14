@@ -30,9 +30,13 @@
     {
       "label": "functions: start",
       "type": "shell",
-      "command": "func start --csharp-isolated",
+      "command": "func start --cors http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173",
       "options": {
-        "cwd": "${workspaceFolder}/functions/Maroon1.Functions"
+        "cwd": "${workspaceFolder}/functions/Maroon1.Functions",
+        "env": {
+          "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+          "AzureWebJobsStorage": "UseDevelopmentStorage=true"
+        }
       },
       "isBackground": true,
       "presentation": {

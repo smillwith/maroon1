@@ -13,6 +13,9 @@ public class EmbeddedSqlScriptProviderTests
                 "000_create_schema_scripts.sql",
                 "001_create_webhook_request_logs.sql",
                 "002_create_subscribers.sql",
+                "003_create_conversations.sql",
+                "004_create_messages.sql",
+                "005_create_agent_request_logs.sql",
             ],
             names);
 

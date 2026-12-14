@@ -4,6 +4,7 @@ import { clearAuthSession, readAuthSession, writeAuthSession } from './auth-sess
 
 type AuthContextValue = {
   session: AuthSession | null
+  hydrated: boolean
   signIn: (session: AuthSession) => void
   signOut: () => void
 }
@@ -12,14 +13,17 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null)
+  const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
     setSession(readAuthSession())
+    setHydrated(true)
   }, [])
 
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
+      hydrated,
       signIn: (next) => {
         writeAuthSession(next)
         setSession(next)
@@ -29,7 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(null)
       },
     }),
-    [session],
+    [session, hydrated],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
