@@ -14,9 +14,9 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 | `db/scripts/001_create_webhook_request_logs.sql` | Done — audit table for raw webhook ingress |
 | `lib/Maroon1.Persistence` | Done — Dapper + `ConnectionStrings:Maroon1` |
 | Webhook SQL logging (`POST /api/webhook`) | Done — body + metadata in `WebhookRequestLogs` |
-| Chat schema (`Subscribers`, `Conversations`, `Messages`) | Planned |
-| Subscriber / conversation / message repositories | Planned |
-| Repository integration tests | Planned |
+| Chat schema (`Conversations`, `Messages`, `AgentRequestLogs`) | Done — scripts `003`–`005`; accepted transcript vs raw agent logs |
+| Subscriber / conversation / message repositories | Done — plus `IChatStore` (last 20, lazy conversation) |
+| Repository integration tests | Planned (in-memory `IChatStore` tests exist) |
 
 **Exit criteria:** Can insert and query Subscribers and Messages by phone and conversation without Twilio. **Staging check:** Postman `POST` to the function webhook URL returns `persisted: true` after the script and connection string are in place (see [environments/staging.md](environments/staging.md#verify-webhook-sql-logging)).
 

@@ -66,7 +66,7 @@ Implementation: [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) — `FoundryAgentCo
 ## Logging and privacy
 
 - Log correlation ids, Subscriber id, Conversation id, latency—not full message bodies in production unless required (policy TBD).
-- Agent request/response archival in **Blob** is a later option; MVP uses SQL `Messages` only.
+- Agent request/response archival in **Blob** is a later option. MVP writes **every** attempt (including errors and blocked/empty replies) to SQL `AgentRequestLogs`. `Messages` / `Conversations` receive only **accepted** Subscriber text and accepted assistant replies ([DATA-MODEL.md](DATA-MODEL.md)).
 
 ## Future: context and tools
 
