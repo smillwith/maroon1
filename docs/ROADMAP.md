@@ -41,7 +41,7 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 | Webhook pipeline | Load context → Agent → persist outbound → SMS |
 | Tests | Fake Agent in integration tests |
 
-**Exit criteria:** Subscriber receives model-generated reply based on recent SQL history. **Staging check:** `POST /api/agent/test` with `question` returns `answer` after `Agent:ServiceHost` and `Agent:AgentId` are configured ([AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
+**Exit criteria:** Subscriber receives model-generated reply based on recent SQL history. **Staging check:** `POST /api/agent/test` with `question` returns `answer` after `Agent:ProjectEndpoint` and `Agent:AgentName` are configured ([AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
 
 ## Phase 4 — Hardening and operations
 

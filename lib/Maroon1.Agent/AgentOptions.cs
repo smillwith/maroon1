@@ -5,41 +5,36 @@ public sealed class AgentOptions
     public const string SectionName = "Agent";
 
     /// <summary>
-    /// Foundry / Azure OpenAI base URL for Agents (threads) API, without a trailing slash.
-    /// Example: https://foundry-chat-staging.cognitiveservices.azure.com/openai/v1
+    /// Foundry project endpoint for <see cref="Azure.AI.Projects.AIProjectClient"/>.
+    /// Example: https://foundry-chat-staging.services.ai.azure.com/api/projects/rg-maroon1-staging-proj
+    /// </summary>
+    public string ProjectEndpoint { get; set; } = "TBD";
+
+    /// <summary>
+    /// Foundry agent <strong>name</strong> (as in the Foundry portal), not a legacy Assistants <c>assistant_id</c>.
+    /// </summary>
+    public string AgentName { get; set; } = "TBD";
+
+    /// <summary>
+    /// Legacy config key; used when <see cref="ProjectEndpoint"/> is <c>TBD</c>.
     /// </summary>
     public string ServiceHost { get; set; } = "TBD";
 
     /// <summary>
-    /// Foundry agent id (Assistants wire protocol <c>assistant_id</c>).
+    /// Legacy config key; used when <see cref="AgentName"/> is <c>TBD</c>.
     /// </summary>
     public string AgentId { get; set; } = "TBD";
 
-    /// <summary>
-    /// Optional per-run model override (<c>model</c> on thread/run).
-    /// </summary>
-    public string Model { get; set; } = "TBD";
-
-    /// <summary>
-    /// Optional per-run instructions override.
-    /// </summary>
-    public string Instructions { get; set; } = "TBD";
-
-    /// <summary>
-    /// Optional API key. When empty, requests use <see cref="Azure.Identity.DefaultAzureCredential"/>.
-    /// </summary>
-    public string? ApiKey { get; set; }
-
     public int TimeoutSeconds { get; set; } = 120;
 
-    public int PollIntervalMilliseconds { get; set; } = 500;
-
     public bool IsConfigured =>
-        IsSet(ServiceHost) && IsSet(AgentId);
+        IsSet(ResolvedProjectEndpoint) && IsSet(ResolvedAgentName);
 
-    internal bool HasModelOverride => IsSet(Model);
+    internal string ResolvedProjectEndpoint =>
+        IsSet(ProjectEndpoint) ? ProjectEndpoint : ServiceHost;
 
-    internal bool HasInstructionsOverride => IsSet(Instructions);
+    internal string ResolvedAgentName =>
+        IsSet(AgentName) ? AgentName : AgentId;
 
     private static bool IsSet(string value) =>
         !string.IsNullOrWhiteSpace(value)

@@ -92,17 +92,16 @@ Configure on **func-maroon1-stg** (portal or CLI) so the deployed worker can rea
 | Setting | Purpose |
 |---------|---------|
 | `AzureAppConfiguration__Endpoint` | `https://appcfg-maroon1-staging.azconfig.io` |
-| `AzureAppConfiguration__Label` | `staging` (keys labeled in App Configuration) |
 | Managed identity | User-assigned identity must have **App Configuration Data Reader** and **Key Vault Secrets User** on staging Key Vault (if connection string is a KV reference) |
-| App Configuration key | `ConnectionStrings:Maroon1` (label `staging`) → Key Vault SQL connection string |
-| App Configuration keys | `Agent:ServiceHost`, `Agent:AgentId` (replace `TBD`; optional `Agent:Model`, `Agent:Instructions`, `Agent:ApiKey`) |
+| App Configuration key | `ConnectionStrings:Maroon1` → Key Vault SQL connection string (any label, including unlabeled) |
+| App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName` (replace `TBD`; optional `Agent:TimeoutSeconds`) |
 | Foundry access | Function identity **Azure AI User** on `foundry-chat-staging` (or API key via Key Vault) |
 | SQL firewall | Allow Azure services; function outbound from Azure qualifies |
 
 ### Verify webhook SQL logging
 
 1. Apply [`db/scripts/001_create_webhook_request_logs.sql`](../../db/scripts/001_create_webhook_request_logs.sql) on database **Maroon1** (`maroon1-stg.database.windows.net`).
-2. Ensure `ConnectionStrings:Maroon1` resolves for label `staging` (function app settings above + App Configuration).
+2. Ensure `ConnectionStrings:Maroon1` resolves in App Configuration (function app settings above).
 3. Deploy latest `develop` (or run the function locally with `appsettings.develop.json` and `ConnectionStrings__Maroon1` in `local.settings.json` `Values`).
 4. Postman **POST** `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook` with `Content-Type: application/json` and a JSON body, e.g. `{"test":"sql-logging"}`.
 5. Expect **200** with `persisted: true`, a `logId`, and a `correlationId` (optional header `X-Correlation-Id` to supply your own).

@@ -8,7 +8,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddMaroon1Agent(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<AgentOptions>(configuration.GetSection(AgentOptions.SectionName));
-        services.AddHttpClient<IAgentConversationClient, FoundryAgentConversationClient>();
+        services.AddSingleton<IAgentConversationClient, FoundryAgentConversationClient>();
         return services;
     }
 }

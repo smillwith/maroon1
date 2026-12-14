@@ -9,8 +9,14 @@ public static class Maroon1ConfigurationExtensions
     public const string DevelopSettingsFileName = "appsettings.develop.json";
 
     /// <summary>
+    /// Label used in App Configuration for staging-specific key-values. Unlabeled keys are always loaded too.
+    /// </summary>
+    public const string StagingAppConfigurationLabel = "staging";
+
+    /// <summary>
     /// Loads optional local develop settings, then Azure App Configuration when an endpoint is configured.
-    /// Keys, connection strings, and third-party secrets are expected to live in App Configuration (often via Key Vault references).
+    /// Key-values with no label and with label <see cref="StagingAppConfigurationLabel"/> are both included;
+    /// if the same key exists under both, the staging label wins.
     /// </summary>
     public static IConfigurationBuilder AddMaroon1Configuration(this IConfigurationBuilder configuration)
     {
@@ -23,18 +29,14 @@ public static class Maroon1ConfigurationExtensions
             return configuration;
         }
 
-        var label = built["AzureAppConfiguration:Label"];
         var credential = new DefaultAzureCredential();
         configuration.AddAzureAppConfiguration(options =>
         {
-            var chain = options
+            options
                 .Connect(new Uri(endpoint), credential)
-                .ConfigureKeyVault(keyVault => keyVault.SetCredential(credential));
-
-            if (!string.IsNullOrWhiteSpace(label))
-            {
-                chain.Select(KeyFilter.Any, label);
-            }
+                .ConfigureKeyVault(keyVault => keyVault.SetCredential(credential))
+                .Select(KeyFilter.Any, LabelFilter.Null)
+                .Select(KeyFilter.Any, StagingAppConfigurationLabel);
         });
 
         return configuration;

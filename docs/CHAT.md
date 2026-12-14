@@ -57,7 +57,7 @@ Store values in **Azure App Configuration** / Key Vault in deployed environments
 | SQL | `ConnectionStrings:Maroon1` |
 | Twilio | `Twilio:AccountSid`, `Twilio:AuthToken`, `Twilio:MessagingServiceSid` or `Twilio:FromNumber`, `Twilio:WebhookAuthToken` (if distinct) |
 | Foundry / Azure OpenAI | TBD — e.g. endpoint, deployment/model name, API key reference (see [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)) |
-| App Configuration | `AzureAppConfiguration:Endpoint`, optional `AzureAppConfiguration:Label` |
+| App Configuration | `AzureAppConfiguration:Endpoint` |
 
 ## Open questions (TBD)
 

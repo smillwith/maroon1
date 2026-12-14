@@ -31,7 +31,7 @@ public class AgentTestFunction(
             return new ObjectResult(new
             {
                 error = "agent_not_configured",
-                message = "Set Agent:ServiceHost and Agent:AgentId in App Configuration (replace TBD placeholders).",
+                message = "Set Agent:ProjectEndpoint and Agent:AgentName in App Configuration (replace TBD placeholders).",
             })
             {
                 StatusCode = StatusCodes.Status503ServiceUnavailable,
@@ -45,8 +45,8 @@ public class AgentTestFunction(
             {
                 answer = result.Answer,
                 conversationId = result.ConversationId,
-                runId = result.RunId,
-                runStatus = result.RunStatus,
+                responseId = result.ResponseId,
+                responseStatus = result.ResponseStatus,
             });
         }
         catch (Exception ex)
