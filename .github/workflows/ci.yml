@@ -31,5 +31,26 @@ jobs:
       - name: Test
         run: dotnet test maroon1.slnx --no-build -c Release --verbosity normal
 
-      # - name: Build container image
-      #   run: docker build -t maroon1-api:${{ github.sha }} .
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Codegen
+        run: npm run codegen
+
+      - name: Build
+        run: npx vite build

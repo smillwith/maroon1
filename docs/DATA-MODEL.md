@@ -6,24 +6,59 @@ Product context: [CHAT.md](CHAT.md). Naming ADR: [DECISIONS.md](DECISIONS.md#adr
 
 ## Schema management
 
-- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `001_create_subscribers.sql`).
-- Apply manually against Azure SQL (local or staging) until a migration runner or CD step is chosen—see open item in [DECISIONS.md](DECISIONS.md).
-- Scripts are idempotent where practical (`IF NOT EXISTS` for objects).
+- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `000_create_schema_scripts.sql`, `001_create_webhook_request_logs.sql`, `002_create_subscribers.sql`).
+- Scripts are **embedded** in [`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/) and applied on **Azure Functions** startup when `ConnectionStrings:Maroon1` is set (`AddMaroon1DatabaseMigrations()`). Unique by **file name**; each name runs **once per database** (journal table `SchemaScripts`).
+- Do not rename a script after it has been applied; add a new numbered file for further changes.
+- Scripts remain idempotent where practical (`IF NOT EXISTS` for objects). Failures fail Functions host startup (fail-fast).
+- Minimal API / CI `sqlcmd` apply is still TBD ([DECISIONS.md](DECISIONS.md)).
 
 No `Users` table: the SMS party is always modeled as **Subscriber**.
 
-## Tables (MVP sketch)
+## Tables (foundation)
+
+### `SchemaScripts`
+
+Journal of applied schema files. Created by [`db/scripts/000_create_schema_scripts.sql`](../db/scripts/000_create_schema_scripts.sql).
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `Name` | `nvarchar(260)` | PK — script file name (e.g. `001_create_webhook_request_logs.sql`) |
+| `AppliedAtUtc` | `datetime2` | UTC; default `SYSUTCDATETIME()` |
+
+### `WebhookRequestLogs`
+
+Raw ingress audit for `POST /api/webhook` on the staging function app (Postman, Twilio, or other callers). Created by [`db/scripts/001_create_webhook_request_logs.sql`](../db/scripts/001_create_webhook_request_logs.sql).
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `Id` | `uniqueidentifier` | PK |
+| `ReceivedAtUtc` | `datetime2` | UTC |
+| `HttpMethod` | `nvarchar(10)` | e.g. `POST` |
+| `RequestPath` | `nvarchar(500)` | e.g. `/api/webhook` |
+| `QueryString` | `nvarchar(2000)` | Optional |
+| `ContentType` | `nvarchar(200)` | Optional |
+| `Body` | `nvarchar(max)` | Raw body (JSON for Postman tests; form-urlencoded for Twilio) |
+| `ClientIp` | `nvarchar(100)` | From `X-Forwarded-For` when present |
+| `UserAgent` | `nvarchar(500)` | Optional |
+| `HeadersJson` | `nvarchar(max)` | Selected headers (Twilio signature, forwarding, correlation) |
+| `CorrelationId` | `uniqueidentifier` | From `X-Correlation-Id` or generated per request |
+
+Indexes: `ReceivedAtUtc` (desc), `CorrelationId`.
 
 ### `Subscribers`
+
+Created by [`db/scripts/002_create_subscribers.sql`](../db/scripts/002_create_subscribers.sql). Web login uses phone + password hash ([ADR-004](DECISIONS.md#adr-004-web-subscriber-phonepassword)).
 
 | Column | Type | Notes |
 |--------|------|--------|
 | `Id` | `uniqueidentifier` | PK, `DEFAULT NEWSEQUENTIALID()` |
 | `PhoneNumber` | `nvarchar(20)` | E.164, **unique** |
+| `PasswordHash` | `nvarchar(500)` | ASP.NET Identity / PasswordHasher output |
 | `DisplayName` | `nvarchar(200)` | Optional |
 | `IsActive` | `bit` | Default 1 |
 | `CreatedAt` | `datetime2` | UTC |
-| Auth columns | TBD | See [CHAT.md](CHAT.md#open-questions-tbd) |
+
+## Tables (MVP sketch)
 
 ### `Conversations`
 
@@ -49,10 +84,6 @@ No `Users` table: the SMS party is always modeled as **Subscriber**.
 | `CreatedAt` | `datetime2` | UTC |
 | `AgentRequestId` | `nvarchar(100)` | Optional correlation to Foundry request |
 
-### Future: `SubscriberCredentials`
-
-Separate table or columns on `Subscribers` once authentication is designed.
-
 ## Indexes
 
 | Index | Purpose |
@@ -61,18 +92,16 @@ Separate table or columns on `Subscribers` once authentication is designed.
 | `UX_Messages_TwilioMessageSid` | Idempotent inbound handling |
 | `IX_Messages_ConversationId_CreatedAt` | Load recent context for Agent |
 
-## C# models and repositories (planned)
+## C# models and repositories
 
-Mirror table names in domain types (records or small classes):
+Mirror table names in domain types. `Subscriber` + `ISubscriberRepository` (`GetByPhoneAsync`, `InsertAsync`) live in [`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/). Still planned:
 
-- `Subscriber`, `Conversation`, `Message`
+- `Conversation`, `Message`
 - `MessageDirection` enum: `Inbound`, `Outbound`
-
-Thin repositories (interfaces in `api/`, implementations using Dapper):
 
 | Interface | Responsibilities |
 |-----------|------------------|
-| `ISubscriberRepository` | `GetByPhoneNumberAsync`, `CreateAsync` (if auto-provision), update profile |
+| `ISubscriberRepository` | Done — lookup by phone, insert (unique phone conflict) |
 | `IConversationRepository` | Get or create active conversation for Subscriber |
 | `IMessageRepository` | Insert message; `ExistsByTwilioMessageSidAsync`; list recent by conversation for Agent context |
 

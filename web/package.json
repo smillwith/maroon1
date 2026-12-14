@@ -1,0 +1,44 @@
+{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "generate-routes": "vite build",
+    "build": "npm run codegen && vite build",
+    "preview": "vite preview",
+    "codegen": "openapi-ts",
+    "openapi:pull": "node --input-type=module -e \"const url=process.env.OPENAPI_URL||'http://localhost:7071/api/swagger.json'; const res=await fetch(url); if(!res.ok) throw new Error('OpenAPI pull failed '+res.status+' '+url); await import('node:fs/promises').then(fs=>fs.writeFile('openapi.json', await res.text())); console.log('Wrote openapi.json from', url);\""
+  },
+  "dependencies": {
+    "@hey-api/client-fetch": "^0.13.1",
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/react-devtools": "0.10.15",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-router-devtools": "1.167.5",
+    "@tanstack/react-start": "1.170.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwindcss": "^4.1.18"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@tanstack/devtools-vite": "0.8.7",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "lightningcss"
+    ]
+  }
+}

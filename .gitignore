@@ -39,6 +39,11 @@ ScaffoldingReadMe.txt
 # dotenv environment variables file
 .env
 
+node_modules/
+
+# Azure Functions local secrets (use local.settings.json.example)
+**/local.settings.json
+
 # Others
 ~$*
 *~

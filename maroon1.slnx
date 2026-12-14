@@ -8,4 +8,10 @@
   <Folder Name="/functions/">
     <Project Path="functions/Maroon1.Functions/Maroon1.Functions.csproj" />
   </Folder>
+  <Folder Name="/lib/">
+    <Project Path="lib/Maroon1.Configuration/Maroon1.Configuration.csproj" />
+    <Project Path="lib/Maroon1.Agent/Maroon1.Agent.csproj" />
+    <Project Path="lib/Maroon1.Persistence/Maroon1.Persistence.csproj" />
+    <Project Path="lib/Maroon1.Persistence.Tests/Maroon1.Persistence.Tests.csproj" />
+  </Folder>
 </Solution>

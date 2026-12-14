@@ -65,7 +65,31 @@ Schema evolution uses **versioned SQL scripts** (see [DATA-MODEL.md](DATA-MODEL.
 ### Consequences
 
 - Explicit SQL in scripts and repositories; no EF migrations.
-- **Open:** how scripts are applied in CI/CD (manual, `sqlcmd`, third-party runner)—to be decided before production.
+- **Staging Functions:** pending files in `db/scripts/` are applied at worker startup (embedded in Persistence, journaled in `dbo.SchemaScripts` by name). Host startup fails if a new script errors.
+- **Open:** Minimal API / container startup and a dedicated CI/CD `sqlcmd` step—still optional; not required for the Functions path.
+
+---
+
+## ADR-004: Web Subscriber phone+password
+
+**Status:** Accepted  
+**Date:** 2026-12-13
+
+### Context
+
+The `web/` SPA needs Register and Login. SMS identity is **Subscriber** (phone). Email and a `Users` table were rejected.
+
+### Decision
+
+- Web accounts **are Subscribers**. Required **E.164 phone** + **password hash** on `dbo.Subscribers`.
+- Functions expose `POST /api/auth/register` and `POST /api/auth/login` and return a short-lived **HMAC JWT**.
+- The SPA consumes OpenAPI from the function app (`GET /api/swagger.json`) via Hey API + TanStack Query.
+
+### Consequences
+
+- Phone is the login identifier (same as SMS `From`).
+- JWT signing key lives in App Configuration (`Auth:JwtSigningKey`).
+- Password reset, lockout, and refresh tokens are later work.
 
 ---
 
@@ -81,7 +105,7 @@ Background work (retries, scheduled sends, reconciliation) may use **Hangfire** 
 
 | Topic | Notes |
 |-------|--------|
-| Subscriber authentication | PIN, allow-list, auto-provision |
+| Subscriber authentication | Web: phone+password JWT (ADR-004); SMS PIN/allow-list still TBD |
 | Conversation threading | Single active thread vs. multiple |
 | Foundry endpoint and model | Keys and deployment id |
 | Unknown `From` on webhook | Reject vs. enroll |

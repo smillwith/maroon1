@@ -14,7 +14,7 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 ## Non-goals (initial foundation)
 
 - Production Twilio handlers and SQL (documented; implementation follows [ROADMAP.md](ROADMAP.md)).
-- Subscriber authentication (mechanism TBD).
+- SMS-side Subscriber authentication beyond web phone+password (PIN, OTP).
 - Multi-tenant auth beyond Subscriber model.
 - Full Azure infrastructure-as-code (will be added when environments are defined).
 - Dynamic / agentic configuration bootstrap (documented as a follow-up in `ARCHITECTURE.md`).
@@ -24,7 +24,10 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 | Path | Purpose |
 |------|---------|
 | `api/` | ASP.NET Core Minimal API (`Maroon1.Api`) |
-| `functions/` | Azure Functions isolated worker (`Maroon1.Functions`) — Twilio webhook (`POST /api/webhook`) |
+| `functions/` | Azure Functions isolated worker — webhook, auth, OpenAPI (`GET /api/swagger.json`) |
+| `web/` | TanStack Start SPA (login, register, Terms, Privacy) |
+| `lib/` | Shared configuration and Dapper persistence |
+| `db/scripts/` | SQL DDL applied at Functions startup (journal `SchemaScripts`) |
 | `api.tests/` | xUnit tests (`Maroon1.Api.Tests`) |
 | `docs/` | Architecture and operational documentation |
 | `.github/workflows/` | CI (`ci.yml`) and staging function deploy (`deploy-function-staging.yml` on `develop`) |
