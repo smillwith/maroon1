@@ -24,10 +24,10 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 
 | Deliverable | Notes |
 |-------------|--------|
-| `POST /webhooks/twilio/sms` | Signature validation |
-| Idempotency | `TwilioMessageSid` uniqueness |
-| Outbound REST | Send SMS after handler logic (Agent stub or echo TBD for interim) |
-| Local dev docs | ngrok + Twilio console |
+| `POST /api/webhook` Twilio form | Done — signature validation when `Twilio:AuthToken` is set |
+| Idempotency | Done — `TwilioMessageSid` uniqueness |
+| Outbound REST | Done — Twilio Messages API after accepted Agent reply |
+| Local dev docs | ngrok + `Twilio:WebhookBaseUrl` ([TWILIO-SMS.md](TWILIO-SMS.md)) |
 
 **Exit criteria:** Real SMS round-trip with logging; unknown Subscriber policy implemented or explicitly stubbed.
 
@@ -37,9 +37,9 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 |-------------|--------|
 | `IAgentConversationClient` + `Agent:*` config | Done — [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/); `TBD` placeholders until App Configuration is set |
 | `POST /api/agent/test` | Done — single-question conversation smoke test on staging function |
-| SMS `IAgentClient` with SQL history | Planned |
-| Webhook pipeline | Load context → Agent → persist outbound → SMS |
-| Tests | Fake Agent in integration tests |
+| SMS `IAgentClient` with SQL history | Done — `AgentChatService` (reuse Foundry ids or recap + last 20) |
+| Webhook pipeline | Done — persist inbound → Agent → persist accepted outbound → SMS |
+| Tests | Done — fake Agent / chat store / Twilio signature unit tests |
 
 **Exit criteria:** Subscriber receives model-generated reply based on recent SQL history. **Staging check:** `POST /api/agent/test` with `question` returns `answer` after `Agent:ProjectEndpoint` and `Agent:AgentName` are configured ([AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
 

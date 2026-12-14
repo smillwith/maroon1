@@ -5,12 +5,14 @@ Monorepo for **maroon1**, **Subscriber** SMS chat via Twilio and a Foundry-backe
 ## Layout
 
 - `api/` — .NET 10 Minimal API (`Maroon1.Api`), entrypoint `Program.cs`
-- `functions/` — Azure Functions isolated worker (`Maroon1.Functions`): Twilio webhook `POST /api/webhook`, auth `POST /api/auth/register` and `/api/auth/login`, OpenAPI `GET /api/swagger.json`
+- `functions/` — Azure Functions isolated worker (`Maroon1.Functions`): Twilio SMS `POST /api/webhook`, auth `POST /api/auth/register` and `/api/auth/login`, OpenAPI `GET /api/swagger.json`
+- `functions/Maroon1.Functions.Tests` — Twilio signature, SMS inbound, agent recap/reuse tests
+- `lib/Maroon1.Agent.Tests` — Foundry prompt builder tests
 - `web/` — TanStack Start SPA (login/register, Terms, Privacy); generated TanStack Query client from OpenAPI
 - `lib/Maroon1.Configuration` — shared App Configuration bootstrap
 - `lib/Maroon1.Persistence` — Dapper SQL access (`WebhookRequestLogs`, `Subscribers`, `Conversations`, `Messages`, `AgentRequestLogs`); Functions startup applies `db/scripts/`
 - `lib/Maroon1.Persistence.Tests` — xUnit tests for SQL script batching, embedding, and `IChatStore`
-- `lib/Maroon1.Agent` — Foundry conversation client (`POST /api/agent/test`)
+- `lib/Maroon1.Agent` — Foundry client (`AskAsync` / `InvokeAsync`); SMS uses `AgentChatService` on Functions
 - `db/scripts/` — versioned SQL DDL; embedded in Persistence and applied once per database on Functions startup (`SchemaScripts`)
 - `api.tests/` — xUnit (`Maroon1.Api.Tests`)
 - `maroon1.slnx` — solution file

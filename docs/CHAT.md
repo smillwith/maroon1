@@ -29,7 +29,7 @@ For platform context see [OVERVIEW.md](OVERVIEW.md) and [ARCHITECTURE.md](ARCHIT
 sequenceDiagram
   participant Sub as Subscriber
   participant Twilio as Twilio
-  participant API as maroon1_API
+  participant API as maroon1_Functions
   participant SQL as Azure_SQL
   participant Agent as Foundry_Chat
 
@@ -65,8 +65,8 @@ Store values in **Azure App Configuration** / Key Vault in deployed environments
 | Topic | Notes |
 |-------|--------|
 | **Subscriber authentication** | Web: E.164 phone + password ([ADR-004](DECISIONS.md#adr-004-web-subscriber-phonepassword)). SMS PIN / allow-list still TBD. |
-| **Conversation threading** | One active conversation per Subscriber vs. multiple; rules for starting a new thread. |
-| **Unknown phone numbers** | Reject, auto-provision Subscriber, or reply with enrollment message. |
+| **Conversation threading** | MVP: one active conversation per Subscriber. |
+| **Unknown phone numbers** | MVP: enroll SMS, no `Conversations` row (Subscriber must register on the web). |
 
 ## MVP non-goals
 

@@ -11,7 +11,6 @@ namespace Maroon1.Agent;
 /// <summary>
 /// Foundry agent chat using the Microsoft Foundry Projects SDK
 /// (Microsoft Foundry quickstart: Chat with the agent).
-/// Each call starts a new project conversation with no subscriber or SQL context.
 /// </summary>
 public sealed class FoundryAgentConversationClient(
     IOptions<AgentOptions> options,
@@ -24,15 +23,35 @@ public sealed class FoundryAgentConversationClient(
 
     public async Task<AgentConversationResult> AskAsync(string question, CancellationToken cancellationToken = default)
     {
+        var invocation = await InvokeAsync(new AgentInvocationRequest(question), cancellationToken);
+        if (string.IsNullOrWhiteSpace(invocation.OutputText))
+        {
+            throw new InvalidOperationException("Foundry agent returned an empty response.");
+        }
+
+        var responseId = invocation.ResponseId
+            ?? throw new InvalidOperationException("Foundry response did not include an id.");
+
+        return new AgentConversationResult(
+            invocation.OutputText,
+            invocation.FoundryConversationId,
+            responseId,
+            invocation.ResponseStatus);
+    }
+
+    public async Task<AgentInvocationResult> InvokeAsync(
+        AgentInvocationRequest request,
+        CancellationToken cancellationToken = default)
+    {
         if (!IsConfigured)
         {
             throw new InvalidOperationException(
                 "Agent integration is not configured. Set Agent:ProjectEndpoint and Agent:AgentName (replace TBD placeholders).");
         }
 
-        if (string.IsNullOrWhiteSpace(question))
+        if (string.IsNullOrWhiteSpace(request.InputText))
         {
-            throw new ArgumentException("Question is required.", nameof(question));
+            throw new ArgumentException("Input text is required.", nameof(request));
         }
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -42,18 +61,28 @@ public sealed class FoundryAgentConversationClient(
         var projectEndpoint = new Uri(_options.ResolvedProjectEndpoint.TrimEnd('/'));
         var projectClient = new AIProjectClient(projectEndpoint, _credential);
 
-        ConversationResource conversation = await projectClient.ProjectOpenAIClient
-            .GetProjectConversationsClient()
-            .CreateProjectConversationAsync(new ConversationCreationOptions(), ct);
+        var conversationId = request.FoundryConversationId;
+        if (string.IsNullOrWhiteSpace(conversationId))
+        {
+            ConversationResource conversation = await projectClient.ProjectOpenAIClient
+                .GetProjectConversationsClient()
+                .CreateProjectConversationAsync(new ConversationCreationOptions(), ct);
+            conversationId = conversation.Id;
+        }
 
         var agentReference = new AgentReference(name: _options.ResolvedAgentName);
         ProjectResponsesClient responsesClient = projectClient.ProjectOpenAIClient
-            .GetProjectResponsesClientForAgent(agentReference, conversation.Id);
+            .GetProjectResponsesClientForAgent(agentReference, conversationId);
 
         ResponseResult response;
         try
         {
-            response = await responsesClient.CreateResponseAsync(question.Trim(), previousResponseId: null, ct);
+            response = await responsesClient.CreateResponseAsync(
+                request.InputText.Trim(),
+                previousResponseId: string.IsNullOrWhiteSpace(request.PreviousResponseId)
+                    ? null
+                    : request.PreviousResponseId,
+                ct);
         }
         catch (Exception ex)
         {
@@ -62,14 +91,10 @@ public sealed class FoundryAgentConversationClient(
         }
 
         var answer = response.GetOutputText();
-        if (string.IsNullOrWhiteSpace(answer))
-        {
-            throw new InvalidOperationException("Foundry agent returned an empty response.");
-        }
-
-        var responseId = response.Id ?? throw new InvalidOperationException("Foundry response did not include an id.");
+        var responseId = response.Id;
         var status = response.Status?.ToString() ?? "unknown";
+        var raw = $"status={status}; responseId={responseId}; output={answer}";
 
-        return new AgentConversationResult(answer, conversation.Id, responseId, status);
+        return new AgentInvocationResult(conversationId, responseId, status, answer, raw);
     }
 }

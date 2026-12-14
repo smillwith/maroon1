@@ -1,0 +1,268 @@
+using Maroon1.Agent;
+using Maroon1.Persistence;
+using Microsoft.Extensions.Logging;
+
+namespace Maroon1.Functions.Chat;
+
+public sealed class AgentChatService(
+    IChatStore chatStore,
+    IAgentConversationClient agentClient,
+    ILogger<AgentChatService> logger)
+{
+    public const int RecentMessageWindow = IChatStore.DefaultRecentMessageTake;
+    public const int RecapLookback = 100;
+
+    public async Task<AgentChatTurnResult> GenerateAcceptedReplyAsync(
+        Guid subscriberId,
+        string userText,
+        MessageChannel channel,
+        Guid correlationId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!agentClient.IsConfigured)
+        {
+            logger.LogWarning(
+                "Agent is not configured; skipping reply. SubscriberId={SubscriberId} CorrelationId={CorrelationId}",
+                subscriberId,
+                correlationId);
+            return new AgentChatTurnResult(AgentRequestStatus.Error, null, null, null, null);
+        }
+
+        var conversation = await chatStore.GetActiveConversationAsync(subscriberId, cancellationToken);
+        var history = await chatStore.ListRecentMessagesAsync(subscriberId, RecapLookback, cancellationToken);
+        IReadOnlyList<Message> recent = history.Count <= RecentMessageWindow
+            ? history
+            : history.Skip(history.Count - RecentMessageWindow).ToList();
+        IReadOnlyList<Message> older = history.Count <= RecentMessageWindow
+            ? []
+            : history.Take(history.Count - RecentMessageWindow).ToList();
+
+        var foundryConversationId = conversation?.FoundryConversationId;
+        var foundryResponseId = conversation?.FoundryLastResponseId;
+        var canReuse = !string.IsNullOrWhiteSpace(foundryConversationId)
+            && !string.IsNullOrWhiteSpace(foundryResponseId);
+
+        string? recap = null;
+        if (!canReuse && older.Count > 0)
+        {
+            recap = await TryRecapAsync(subscriberId, conversation?.Id, channel, correlationId, older, cancellationToken);
+        }
+
+        var input = canReuse
+            ? userText.Trim()
+            : AgentContextPrompt.BuildUserTurn(recap, ToHistory(recent));
+
+        var request = new AgentInvocationRequest(
+            input,
+            canReuse ? foundryConversationId : null,
+            canReuse ? foundryResponseId : null);
+
+        try
+        {
+            return await InvokeAndPersistAsync(
+                subscriberId,
+                conversation?.Id,
+                channel,
+                correlationId,
+                request,
+                cancellationToken);
+        }
+        catch (Exception ex) when (canReuse)
+        {
+            logger.LogWarning(
+                ex,
+                "Foundry conversation reuse failed; falling back to recap + recent messages. SubscriberId={SubscriberId}",
+                subscriberId);
+
+            recap ??= older.Count > 0
+                ? await TryRecapAsync(subscriberId, conversation?.Id, channel, correlationId, older, cancellationToken)
+                : null;
+            var fallback = new AgentInvocationRequest(AgentContextPrompt.BuildUserTurn(recap, ToHistory(recent)));
+            return await InvokeAndPersistAsync(
+                subscriberId,
+                conversation?.Id,
+                channel,
+                correlationId,
+                fallback,
+                cancellationToken);
+        }
+    }
+
+    private async Task<string?> TryRecapAsync(
+        Guid subscriberId,
+        Guid? conversationId,
+        MessageChannel channel,
+        Guid correlationId,
+        IReadOnlyList<Message> older,
+        CancellationToken cancellationToken)
+    {
+        var recapPrompt = AgentContextPrompt.BuildRecapRequest(ToHistory(older));
+        var logId = await chatStore.LogAgentAttemptAsync(
+            new AgentRequestLogInsert(
+                subscriberId,
+                conversationId,
+                channel,
+                correlationId,
+                AgentRequestStatus.Pending,
+                recapPrompt),
+            cancellationToken);
+
+        try
+        {
+            var invocation = await agentClient.InvokeAsync(new AgentInvocationRequest(recapPrompt), cancellationToken);
+            var status = Classify(invocation);
+            await chatStore.CompleteAgentAttemptAsync(
+                new AgentRequestLogComplete(
+                    logId,
+                    status,
+                    invocation.RawResponse,
+                    Error: status == AgentRequestStatus.Accepted ? null : "recap_unusable",
+                    invocation.FoundryConversationId,
+                    invocation.ResponseId,
+                    DateTime.UtcNow),
+                cancellationToken);
+
+            return status == AgentRequestStatus.Accepted ? invocation.OutputText : null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Conversation recap call failed. SubscriberId={SubscriberId}", subscriberId);
+            await chatStore.CompleteAgentAttemptAsync(
+                new AgentRequestLogComplete(
+                    logId,
+                    AgentRequestStatus.Error,
+                    ResponseBody: ex.ToString(),
+                    Error: ex.Message,
+                    FoundryConversationId: null,
+                    FoundryResponseId: null,
+                    DateTime.UtcNow),
+                cancellationToken);
+            return null;
+        }
+    }
+
+    private async Task<AgentChatTurnResult> InvokeAndPersistAsync(
+        Guid subscriberId,
+        Guid? conversationId,
+        MessageChannel channel,
+        Guid correlationId,
+        AgentInvocationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var logId = await chatStore.LogAgentAttemptAsync(
+            new AgentRequestLogInsert(
+                subscriberId,
+                conversationId,
+                channel,
+                correlationId,
+                AgentRequestStatus.Pending,
+                request.InputText),
+            cancellationToken);
+
+        AgentInvocationResult invocation;
+        try
+        {
+            invocation = await agentClient.InvokeAsync(request, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            await chatStore.CompleteAgentAttemptAsync(
+                new AgentRequestLogComplete(
+                    logId,
+                    AgentRequestStatus.Error,
+                    ResponseBody: ex.ToString(),
+                    Error: ex.Message,
+                    FoundryConversationId: null,
+                    FoundryResponseId: null,
+                    DateTime.UtcNow),
+                cancellationToken);
+            throw;
+        }
+
+        var status = Classify(invocation);
+        await chatStore.CompleteAgentAttemptAsync(
+            new AgentRequestLogComplete(
+                logId,
+                status,
+                invocation.RawResponse,
+                Error: status == AgentRequestStatus.Accepted ? null : status,
+                invocation.FoundryConversationId,
+                invocation.ResponseId,
+                DateTime.UtcNow),
+            cancellationToken);
+
+        if (status != AgentRequestStatus.Accepted || string.IsNullOrWhiteSpace(invocation.OutputText))
+        {
+            return new AgentChatTurnResult(
+                status,
+                null,
+                logId,
+                invocation.FoundryConversationId,
+                invocation.ResponseId);
+        }
+
+        await chatStore.TryAppendAcceptedMessageAsync(
+            new AcceptedMessageInsert(
+                subscriberId,
+                MessageDirection.Outbound,
+                channel,
+                invocation.OutputText,
+                AgentRequestLogId: logId,
+                FoundryConversationId: invocation.FoundryConversationId,
+                FoundryLastResponseId: invocation.ResponseId),
+            cancellationToken);
+
+        return new AgentChatTurnResult(
+            AgentRequestStatus.Accepted,
+            invocation.OutputText,
+            logId,
+            invocation.FoundryConversationId,
+            invocation.ResponseId);
+    }
+
+    internal static string Classify(AgentInvocationResult invocation)
+    {
+        var status = invocation.ResponseStatus ?? "";
+        if (status.Contains("Fail", StringComparison.OrdinalIgnoreCase)
+            || status.Contains("Error", StringComparison.OrdinalIgnoreCase)
+            || status.Contains("Cancel", StringComparison.OrdinalIgnoreCase))
+        {
+            return AgentRequestStatus.Error;
+        }
+
+        if (status.Contains("Incomplete", StringComparison.OrdinalIgnoreCase)
+            || status.Contains("block", StringComparison.OrdinalIgnoreCase)
+            || status.Contains("filter", StringComparison.OrdinalIgnoreCase)
+            || ContainsBlocked(invocation.OutputText)
+            || ContainsBlocked(invocation.RawResponse))
+        {
+            return AgentRequestStatus.Blocked;
+        }
+
+        if (string.IsNullOrWhiteSpace(invocation.OutputText))
+        {
+            return AgentRequestStatus.Empty;
+        }
+
+        return AgentRequestStatus.Accepted;
+    }
+
+    private static bool ContainsBlocked(string? text) =>
+        !string.IsNullOrWhiteSpace(text)
+        && (text.Contains("content_filter", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("content filter", StringComparison.OrdinalIgnoreCase));
+
+    private static List<AgentHistoryLine> ToHistory(IReadOnlyList<Message> messages)
+    {
+        var lines = new List<AgentHistoryLine>(messages.Count);
+        foreach (var message in messages)
+        {
+            var role = string.Equals(message.Direction, nameof(MessageDirection.Outbound), StringComparison.Ordinal)
+                ? AgentContextPrompt.AgentRole
+                : AgentContextPrompt.SubscriberRole;
+            lines.Add(new AgentHistoryLine(role, message.Body));
+        }
+
+        return lines;
+    }
+}
