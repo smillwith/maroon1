@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
@@ -16,13 +18,61 @@ public class OpenApiFunction
             return new NotFoundObjectResult(new { error = "openapi_missing", message = "openapi.json was not copied to the function output." });
         }
 
-        var json = File.ReadAllText(path);
+        var json = WithRequestServer(File.ReadAllText(path), req);
         return new ContentResult
         {
             Content = json,
             ContentType = "application/json",
             StatusCode = StatusCodes.Status200OK,
         };
+    }
+
+    /// <summary>
+    /// The checked-in spec lists the local Functions host. Swagger UI uses that server for Try it out,
+    /// so rewrite it to the host that actually served this document.
+    /// </summary>
+    public static string WithRequestServer(string openApiJson, HttpRequest request)
+    {
+        var origin = ResolveOrigin(request);
+        var node = JsonNode.Parse(openApiJson)
+            ?? throw new InvalidOperationException("openapi.json is empty.");
+        node["servers"] = new JsonArray
+        {
+            new JsonObject
+            {
+                ["url"] = origin,
+                ["description"] = "Current host",
+            },
+        };
+        return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    public static string ResolveOrigin(HttpRequest request)
+    {
+        var proto = FirstHeaderValue(request.Headers["X-Forwarded-Proto"]);
+        var host = FirstHeaderValue(request.Headers["X-Forwarded-Host"]);
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            host = request.Host.Value;
+        }
+
+        if (string.IsNullOrWhiteSpace(proto))
+        {
+            proto = request.Scheme;
+        }
+
+        return $"{proto}://{host}";
+    }
+
+    private static string? FirstHeaderValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var first = value.Split(',')[0].Trim();
+        return first.Length == 0 ? null : first;
     }
 
     [Function("OpenApiSwaggerUi")]
