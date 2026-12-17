@@ -1,8 +1,10 @@
 {
   "IsEncrypted": false,
   "Values": {
-    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage__blobServiceUri": "https://stmaroon1staging.blob.core.windows.net",
+    "AzureWebJobsStorage__queueServiceUri": "https://stmaroon1staging.queue.core.windows.net",
+    "AzureWebJobsStorage__tableServiceUri": "https://stmaroon1staging.table.core.windows.net",
     "Twilio__AccountSid": "",
     "Twilio__AuthToken": "",
     "Twilio__FromNumber": "",

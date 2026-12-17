@@ -11,9 +11,6 @@ az login
 ./infra/staging/allow-dev-sql.ps1
 # Re-run the firewall script if your public IPv4 changes. ./infra/staging/allow-dev-sql.ps1 -Remove deletes the workstation rule.
 
-# Storage emulator (AzureWebJobsStorage=UseDevelopmentStorage=true)
-azurite
-
 cd functions/Maroon1.Functions
 ./start-local.ps1
 
@@ -26,7 +23,7 @@ npm run dev
 
 Default: `http://localhost:3000`. `VITE_FUNCTIONS_BASE_URL` must be `http://localhost:7071`. CORS already allows that origin.
 
-`start-local.ps1` clears `AZURE_CLIENT_ID` (and related vars) so `DefaultAzureCredential` uses Azure CLI, then starts the host. Do not copy `ConnectionStrings:Maroon1` into `local.settings.json`; Functions loads it from App Configuration (Key Vault reference) after `az login`. Startup applies `db/scripts/` against **staging** `Maroon1` when that connection string resolves.
+`start-local.ps1` clears `AZURE_CLIENT_ID` (and related vars) so `DefaultAzureCredential` uses Azure CLI, then starts the host. Timer and host state use staging storage `stmaroon1staging` via identity URIs (no Azurite). Do not copy `ConnectionStrings:Maroon1` into `local.settings.json`; Functions loads it from App Configuration (Key Vault reference) after `az login`. Startup applies `db/scripts/` against **staging** `Maroon1` when that connection string resolves.
 
 Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.settings.json` if the host file is missing. `Auth:JwtSigningKey` comes from App Configuration.
 
