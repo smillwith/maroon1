@@ -68,7 +68,9 @@ flowchart TB
 - **Response:** JSON acknowledgement with `correlationId`, `persisted`, optional `logId` / `persistenceError`, and `sms` pipeline result. Twilio form posts are signature-validated when `Twilio:AuthToken` is set.
 - **Foundry test:** `POST /api/agent/test` forwards a JSON `question` to Foundry via [`lib/Maroon1.Agent`](../lib/Maroon1.Agent/) and returns the agent `answer` (configuration placeholders `TBD` until App Configuration is set — [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)).
 - **Web auth:** `POST /api/auth/register` and `POST /api/auth/login` (Subscriber phone + password, JWT). OpenAPI at `GET /api/swagger.json` (UI `/api/swagger/ui`). Browser CORS: host `Host.CORS` / `func start --cors`, plus worker [`WebCorsMiddleware`](../functions/Maroon1.Functions/Auth/WebCorsMiddleware.cs) and explicit `OPTIONS` functions on `auth/register`, `auth/login`, `chat/messages`, and `agent/test` ([`WebCorsOptions`](../functions/Maroon1.Functions/Auth/WebCorsOptions.cs); local Vite origins plus optional `Web:Origin`). Set `Auth:JwtSigningKey`; `Subscribers` is created by the Functions schema migrator.
+- **Web chat queue:** `POST /api/chat/messages` accepts the inbound `Messages` row and a `ChatWorkItems` row, then returns. It does not wait on Foundry. Timer `ChatProcessWork` (`0 */5 * * * *`) dequeues up to 5 items and runs `AgentChatService`. `GET /api/chat/messages` returns the transcript plus `pending` queued/processing items. The SPA polls GET every 60 seconds until a reply appears. SMS inbound stays synchronous on the webhook.
 - **SPA:** [`web/`](../web/) TanStack Start; generated TanStack Query client from the Functions OpenAPI snapshot.
+- **Timeouts (Flex Consumption):** HTTP responses are capped at **230 seconds** by Azure Load Balancer (why Send must not wait on Foundry). Invocation `functionTimeout` is **30 minutes** ([`host.json`](../functions/Maroon1.Functions/host.json)). The app **scales to zero**; cold start after idle is expected. Do **not** set Flex always-ready instances, App Service Always On, or a keep-alive ping. HTTP and the timer scale independently; the 60-second GET is the client waiting for a reply, not a way to hold instances warm.
 
 ## Web layer (`web/`)
 
@@ -92,9 +94,9 @@ flowchart TB
 - **Azure SQL:** Subscribers, Conversations, Messages; **Dapper** repositories; schema via SQL scripts in `db/scripts/` (see [DATA-MODEL.md](DATA-MODEL.md), [DECISIONS.md](DECISIONS.md)).
 - **Azure Blob Storage:** non-relational binaries and large JSON archives; access via managed identity from the API (chat MVP optional).
 
-## Background processing (planned)
+## Background processing
 
-**Hangfire** (or similar) is **not** in the MVP; deferred for retries, scheduled work, and reconciliation—see [ROADMAP.md](ROADMAP.md).
+Web agent turns use a SQL queue plus the Functions timer `ChatProcessWork` (every 5 minutes). **Hangfire** is still unused—see [ROADMAP.md](ROADMAP.md).
 
 ## Configuration & secrets
 

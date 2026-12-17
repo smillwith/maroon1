@@ -34,9 +34,16 @@ export type ChatMessage = {
     createdAt: string;
 };
 
+export type ChatPendingWork = {
+    id: string;
+    status: string;
+    createdAt: string;
+};
+
 export type ChatMessagesResponse = {
     messages: Array<ChatMessage>;
     agentStatus?: string | null;
+    pending: Array<ChatPendingWork>;
 };
 
 export type RegisterData = {
@@ -176,7 +183,7 @@ export type SendChatMessageError = SendChatMessageErrors[keyof SendChatMessageEr
 
 export type SendChatMessageResponses = {
     /**
-     * Updated transcript window
+     * Transcript window with the new inbound message and pending agent work
      */
     200: ChatMessagesResponse;
 };

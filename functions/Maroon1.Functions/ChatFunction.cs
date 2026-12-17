@@ -11,8 +11,7 @@ namespace Maroon1.Functions;
 public class ChatFunction(
     ISqlConnectionFactory sqlConnectionFactory,
     ISubscriberRepository subscribers,
-    IChatStore chatStore,
-    AgentChatService agentChat,
+    WebChatService webChat,
     JwtTokenService jwtTokenService,
     ILogger<ChatFunction> logger)
 {
@@ -27,11 +26,7 @@ public class ChatFunction(
             return gate.Error;
         }
 
-        var messages = await chatStore.ListRecentMessagesAsync(
-            gate.Subscriber!.Id,
-            IChatStore.DefaultRecentMessageTake,
-            cancellationToken);
-        return new OkObjectResult(new ChatMessagesResponse { Messages = Map(messages) });
+        return new OkObjectResult(await webChat.ListAsync(gate.Subscriber!.Id, cancellationToken));
     }
 
     [Function("ChatSendMessage")]
@@ -56,41 +51,15 @@ public class ChatFunction(
         }
 
         var correlationId = WebhookRequestMetadata.ResolveCorrelationId(req);
-        var subscriberId = gate.Subscriber!.Id;
-        await chatStore.TryAppendAcceptedMessageAsync(
-            new AcceptedMessageInsert(
-                subscriberId,
-                MessageDirection.Inbound,
-                MessageChannel.Web,
-                text),
-            cancellationToken);
-
-        string? agentStatus;
-        try
-        {
-            var turn = await agentChat.GenerateAcceptedReplyAsync(
-                subscriberId,
-                text,
-                MessageChannel.Web,
-                correlationId,
-                cancellationToken);
-            agentStatus = turn.Status;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Web chat agent turn failed. CorrelationId={CorrelationId}", correlationId);
-            agentStatus = AgentRequestStatus.Error;
-        }
-
-        var messages = await chatStore.ListRecentMessagesAsync(
-            subscriberId,
-            IChatStore.DefaultRecentMessageTake,
-            cancellationToken);
-        return new OkObjectResult(new ChatMessagesResponse
-        {
-            Messages = Map(messages),
-            AgentStatus = agentStatus,
-        });
+        logger.LogInformation(
+            "Web chat message queued. SubscriberId={SubscriberId} CorrelationId={CorrelationId}",
+            gate.Subscriber!.Id,
+            correlationId);
+        return new OkObjectResult(await webChat.EnqueueSendAsync(
+            gate.Subscriber.Id,
+            text,
+            correlationId,
+            cancellationToken));
     }
 
     private async Task<(Subscriber? Subscriber, IActionResult? Error)> AuthorizeAsync(

@@ -46,6 +46,8 @@ sequenceDiagram
   API-->>Twilio: 200 empty or TwiML
 ```
 
+**Web chat** is fire-and-forget: `POST /api/chat/messages` stores the Subscriber message and a `ChatWorkItems` row, then returns. The SPA shows the message as sent and polls `GET /api/chat/messages` every 60 seconds. Timer `ChatProcessWork` (every 5 minutes) claims queue rows, calls Foundry, and writes the accepted outbound `Messages` row. Cold start after idle is expected.
+
 Details: [TWILIO-SMS.md](TWILIO-SMS.md), [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md), [DATA-MODEL.md](DATA-MODEL.md).
 
 ## Configuration keys (names only)

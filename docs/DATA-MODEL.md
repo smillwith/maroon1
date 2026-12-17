@@ -6,7 +6,7 @@ Product context: [CHAT.md](CHAT.md). Naming ADR: [DECISIONS.md](DECISIONS.md#adr
 
 ## Schema management
 
-- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `000_create_schema_scripts.sql` … `005_create_agent_request_logs.sql`).
+- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `000_create_schema_scripts.sql` … `006_create_chat_work_items.sql`).
 - Scripts are **embedded** in [`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/) and applied on **Azure Functions** startup when `ConnectionStrings:Maroon1` is set (`AddMaroon1DatabaseMigrations()`). Unique by **file name**; each name runs **once per database** (journal table `SchemaScripts`).
 - Do not rename a script after it has been applied; add a new numbered file for further changes.
 - Scripts remain idempotent where practical (`IF NOT EXISTS` for objects). Failures fail Functions host startup (fail-fast).
@@ -120,6 +120,29 @@ Created by [`db/scripts/005_create_agent_request_logs.sql`](../db/scripts/005_cr
 | `CreatedAt` | `datetime2` | UTC |
 | `CompletedAt` | `datetime2` | Null while `Pending` |
 
+### `ChatWorkItems`
+
+Created by [`db/scripts/006_create_chat_work_items.sql`](../db/scripts/006_create_chat_work_items.sql). Web Send enqueues here; `ChatProcessWork` (timer, every 5 minutes) claims a row and runs the agent turn. SMS inbound does **not** use this table.
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `Id` | `uniqueidentifier` | PK |
+| `SubscriberId` | `uniqueidentifier` | FK → `Subscribers` |
+| `InboundMessageId` | `uniqueidentifier` | FK → `Messages` (accepted web inbound) |
+| `Channel` | `nvarchar(10)` | `Web` |
+| `Body` | `nvarchar(max)` | Subscriber text for the worker |
+| `CorrelationId` | `uniqueidentifier` | Align with HTTP correlation |
+| `Status` | `nvarchar(20)` | `Queued`, `Processing`, `Completed`, `Failed` |
+| `AttemptCount` | `int` | Incremented on each claim |
+| `LockedAtUtc` | `datetime2` | Set while `Processing` |
+| `LeaseExpiresAtUtc` | `datetime2` | Stuck `Processing` rows are reclaimable after 10 minutes |
+| `AgentRequestLogId` | `uniqueidentifier` | Optional |
+| `LastError` | `nvarchar(2000)` | Exception message on `Failed` |
+| `CreatedAtUtc` | `datetime2` | UTC |
+| `CompletedAtUtc` | `datetime2` | Set on `Completed` / `Failed` |
+
+Stored procedures: `ChatWorkItems_Enqueue`, `ChatWorkItems_Dequeue` (`UPDLOCK, READPAST, ROWLOCK`), `ChatWorkItems_Complete`, `ChatWorkItems_Fail`, `ChatWorkItems_ListPendingBySubscriber` (`Queued` and `Processing` only).
+
 ## Indexes
 
 | Index | Purpose |
@@ -128,6 +151,8 @@ Created by [`db/scripts/005_create_agent_request_logs.sql`](../db/scripts/005_cr
 | `UX_Conversations_SubscriberId` | One active conversation per Subscriber |
 | `UX_Messages_TwilioMessageSid` | Idempotent inbound SMS |
 | `IX_Messages_ConversationId_CreatedAt` | Load recent context (default take 20) |
+| `IX_ChatWorkItems_Status_CreatedAtUtc` | Timer dequeue FIFO |
+| `IX_ChatWorkItems_SubscriberId_Status` | Pending list for GET `/api/chat/messages` |
 
 ## C# models and repositories
 
@@ -139,6 +164,7 @@ Mirror table names in [`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/). 
 | `IConversationRepository` | Get by Subscriber / id, insert, update activity + Foundry ids |
 | `IMessageRepository` | Insert; get/exists by Twilio SID; list recent by conversation |
 | `IAgentRequestLogRepository` | Insert attempt; complete with raw response/error |
+| `IChatWorkItemRepository` | Enqueue / dequeue / complete / fail / list pending |
 | `IChatStore` | Lazy conversation + accepted messages; always log agent attempts |
 
 Register via `AddMaroon1Persistence()` (`ISqlConnectionFactory` + repositories + `IChatStore`).

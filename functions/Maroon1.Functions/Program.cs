@@ -23,6 +23,8 @@ builder.Services.AddMaroon1DatabaseMigrations();
 builder.Services.AddMaroon1Agent(builder.Configuration);
 builder.Services.AddHttpClient<ISmsSender, TwilioSmsSender>();
 builder.Services.AddSingleton<AgentChatService>();
+builder.Services.AddSingleton<WebChatService>();
+builder.Services.AddSingleton<ChatWorkProcessor>();
 builder.Services.AddSingleton<SmsInboundProcessor>();
 
 builder.Build().Run();

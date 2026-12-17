@@ -1,21 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { listChatMessagesOptions, sendChatMessageMutation } from '../client/@tanstack/react-query.gen'
-import type { ChatMessage } from '../client/types.gen'
+import type { ChatMessage, ChatPendingWork } from '../client/types.gen'
 import { formatApiError } from '../lib/api-error'
 import { Button } from '@/components/ui/button'
 
 const maxLength = 1000
+const pollIntervalMs = 60_000
 
 export function ChatPanel() {
   const queryClient = useQueryClient()
   const listRef = useRef<HTMLDivElement>(null)
+  const hadPendingRef = useRef(false)
   const [draft, setDraft] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
 
   const messagesQuery = useQuery({
     ...listChatMessagesOptions(),
     refetchOnWindowFocus: true,
+    refetchInterval: pollIntervalMs,
   })
 
   const sendMutation = useMutation({
@@ -23,19 +26,12 @@ export function ChatPanel() {
     onSuccess: (data) => {
       queryClient.setQueryData(listChatMessagesOptions().queryKey, data)
       setDraft('')
-      if (data.agentStatus && data.agentStatus !== 'Accepted') {
-        setNotice(
-          data.agentStatus === 'Blocked'
-            ? 'The agent could not reply to that message.'
-            : 'The agent did not return a reply. Try again in a moment.',
-        )
-      } else {
-        setNotice(null)
-      }
+      setNotice(statusFromPending(data.pending, data.agentStatus))
     },
   })
 
   const messages = messagesQuery.data?.messages ?? []
+  const pending = messagesQuery.data?.pending ?? []
 
   useEffect(() => {
     const el = listRef.current
@@ -43,6 +39,19 @@ export function ChatPanel() {
       el.scrollTop = el.scrollHeight
     }
   }, [messages])
+
+  useEffect(() => {
+    if (pending.length > 0) {
+      hadPendingRef.current = true
+      setNotice(statusFromPending(pending, messagesQuery.data?.agentStatus))
+      return
+    }
+    if (hadPendingRef.current) {
+      hadPendingRef.current = false
+      const last = messages.at(-1)
+      setNotice(last?.role === 'agent' ? null : 'The agent did not return a reply. Try again in a moment.')
+    }
+  }, [pending, messages, messagesQuery.data?.agentStatus])
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -103,6 +112,17 @@ export function ChatPanel() {
       </form>
     </div>
   )
+}
+
+function statusFromPending(pending: Array<ChatPendingWork> | undefined, agentStatus?: string | null) {
+  const status = pending?.[0]?.status ?? agentStatus
+  if (status === 'Processing') {
+    return 'Waiting for reply…'
+  }
+  if (status === 'Queued' || (pending && pending.length > 0)) {
+    return 'Waiting for reply…'
+  }
+  return null
 }
 
 function ChatBubble({ message }: { message: ChatMessage }) {

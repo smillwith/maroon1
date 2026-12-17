@@ -42,9 +42,20 @@ public sealed class ChatMessageDto
     public DateTime CreatedAt { get; set; }
 }
 
+public sealed class ChatPendingWorkDto
+{
+    public Guid Id { get; set; }
+
+    public string Status { get; set; } = "";
+
+    public DateTime CreatedAt { get; set; }
+}
+
 public sealed class ChatMessagesResponse
 {
     public IReadOnlyList<ChatMessageDto> Messages { get; set; } = [];
 
     public string? AgentStatus { get; set; }
+
+    public IReadOnlyList<ChatPendingWorkDto> Pending { get; set; } = [];
 }

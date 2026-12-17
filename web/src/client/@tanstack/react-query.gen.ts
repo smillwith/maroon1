@@ -95,7 +95,7 @@ export const listChatMessagesQueryKey = (options?: Options<ListChatMessagesData>
 /**
  * Latest conversation messages
  *
- * Returns the most recent 20 accepted messages for the signed-in Subscriber.
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber, plus any queued or processing agent turns.
  */
 export const listChatMessagesOptions = (options?: Options<ListChatMessagesData>) => queryOptions<ListChatMessagesResponse, ListChatMessagesError, ListChatMessagesResponse, ReturnType<typeof listChatMessagesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -113,7 +113,7 @@ export const listChatMessagesOptions = (options?: Options<ListChatMessagesData>)
 /**
  * Send a chat message
  *
- * Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.
+ * Persists an accepted Subscriber message (max 1000 characters) and enqueues an Agent reply. Does not wait for Foundry.
  */
 export const sendChatMessageMutation = (options?: Partial<Options<SendChatMessageData>>): UseMutationOptions<SendChatMessageResponse, SendChatMessageError, Options<SendChatMessageData>> => {
     const mutationOptions: UseMutationOptions<SendChatMessageResponse, SendChatMessageError, Options<SendChatMessageData>> = {

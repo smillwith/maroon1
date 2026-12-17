@@ -132,7 +132,7 @@
         "operationId": "listChatMessages",
         "tags": ["chat"],
         "summary": "Latest conversation messages",
-        "description": "Returns the most recent 20 accepted messages for the signed-in Subscriber.",
+        "description": "Returns the most recent 20 accepted messages for the signed-in Subscriber, plus any queued or processing agent turns.",
         "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": {
@@ -165,7 +165,7 @@
         "operationId": "sendChatMessage",
         "tags": ["chat"],
         "summary": "Send a chat message",
-        "description": "Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.",
+        "description": "Persists an accepted Subscriber message (max 1000 characters) and enqueues an Agent reply. Does not wait for Foundry.",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
@@ -177,7 +177,7 @@
         },
         "responses": {
           "200": {
-            "description": "Updated transcript window",
+            "description": "Transcript window with the new inbound message and pending agent work",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ChatMessagesResponse" }
@@ -294,15 +294,28 @@
           "createdAt": { "type": "string", "format": "date-time" }
         }
       },
+      "ChatPendingWork": {
+        "type": "object",
+        "required": ["id", "status", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "ChatMessagesResponse": {
         "type": "object",
-        "required": ["messages"],
+        "required": ["messages", "pending"],
         "properties": {
           "messages": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ChatMessage" }
           },
-          "agentStatus": { "type": "string", "nullable": true }
+          "agentStatus": { "type": "string", "nullable": true },
+          "pending": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ChatPendingWork" }
+          }
         }
       }
     },

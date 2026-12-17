@@ -57,7 +57,7 @@ export const webhook = <ThrowOnError extends boolean = false>(options?: Options<
 /**
  * Latest conversation messages
  *
- * Returns the most recent 20 accepted messages for the signed-in Subscriber.
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber, plus any queued or processing agent turns.
  */
 export const listChatMessages = <ThrowOnError extends boolean = false>(options?: Options<ListChatMessagesData, ThrowOnError>): RequestResult<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError> => (options?.client ?? client).get<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -68,7 +68,7 @@ export const listChatMessages = <ThrowOnError extends boolean = false>(options?:
 /**
  * Send a chat message
  *
- * Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.
+ * Persists an accepted Subscriber message (max 1000 characters) and enqueues an Agent reply. Does not wait for Foundry.
  */
 export const sendChatMessage = <ThrowOnError extends boolean = false>(options: Options<SendChatMessageData, ThrowOnError>): RequestResult<SendChatMessageResponses, SendChatMessageErrors, ThrowOnError> => (options.client ?? client).post<SendChatMessageResponses, SendChatMessageErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

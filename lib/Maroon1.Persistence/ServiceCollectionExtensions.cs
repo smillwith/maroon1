@@ -12,6 +12,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IConversationRepository, ConversationRepository>();
         services.AddSingleton<IMessageRepository, MessageRepository>();
         services.AddSingleton<IAgentRequestLogRepository, AgentRequestLogRepository>();
+        services.AddSingleton<IChatWorkItemRepository, ChatWorkItemRepository>();
         services.AddSingleton<IChatStore, ChatStore>();
         return services;
     }
