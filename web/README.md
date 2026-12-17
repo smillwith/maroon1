@@ -4,18 +4,31 @@ TanStack Start SPA for Subscriber **phone + password** login/register. API calls
 
 ## Local
 
+Local Functions should talk to **staging** App Configuration, Key Vault, and SQL as your Entra account. The SPA should call `http://localhost:7071`, not the deployed function.
+
 ```bash
+az login
+./infra/staging/allow-dev-sql.ps1
+# Re-run the firewall script if your public IPv4 changes. ./infra/staging/allow-dev-sql.ps1 -Remove deletes the workstation rule.
+
+# Storage emulator (AzureWebJobsStorage=UseDevelopmentStorage=true)
+azurite
+
+cd functions/Maroon1.Functions
+./start-local.ps1
+
+cd web
 cp .env.example .env
 npm install
 npm run codegen
 npm run dev
 ```
 
-Default: `http://localhost:3000`. Functions should be running on `http://localhost:7071` (`VITE_FUNCTIONS_BASE_URL`).
+Default: `http://localhost:3000`. `VITE_FUNCTIONS_BASE_URL` must be `http://localhost:7071`. CORS already allows that origin.
 
-Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.settings.json`. Functions worker CORS allows `http://localhost:3000` (and optional `Web:Origin` in App Configuration).
+`start-local.ps1` clears `AZURE_CLIENT_ID` (and related vars) so `DefaultAzureCredential` uses Azure CLI, then starts the host. Do not copy `ConnectionStrings:Maroon1` into `local.settings.json`; Functions loads it from App Configuration (Key Vault reference) after `az login`. Startup applies `db/scripts/` against **staging** `Maroon1` when that connection string resolves.
 
-Set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`. Functions startup applies `db/scripts/` (including `Subscribers`) when the connection string is set.
+Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.settings.json` if the host file is missing. `Auth:JwtSigningKey` comes from App Configuration.
 
 ## OpenAPI / codegen
 

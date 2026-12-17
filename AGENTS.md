@@ -30,7 +30,7 @@ dotnet restore maroon1.slnx
 dotnet build maroon1.slnx
 dotnet test maroon1.slnx
 dotnet run --project api/Maroon1.Api.csproj
-func start --cors http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173
+./start-local.ps1
 # run from functions/Maroon1.Functions (not --csharp-isolated; that flag is not valid)
 cd web && npm install && npm run codegen && npm run dev
 docker build -t maroon1-api .
