@@ -11,7 +11,7 @@ function New-PlanRecord {
 function Invoke-AppServicePhase {
     Write-Host '== Phase appservice =='
     try {
-        $plans = Get-Candidates -All (Get-GroupResources) -Types $script:ResourceTypes.appServicePlan
+        $plans = Get-Candidates -All (Get-GroupResources) -Types $script:ResourceTypes.appServicePlan -Workload 'web'
         $planChoice = Select-StagingResource $plans
         if ($planChoice.selected) {
             $plan = New-PlanRecord -Item $planChoice.selected -Previous $script:Inventory.resources.appServicePlan
@@ -52,7 +52,7 @@ function Invoke-AppServicePhase {
             throw "Selected App Service plan '$($plan.name)' is not a Linux plan. A second plan was not created."
         }
 
-        $sites = Get-Candidates -All (Get-GroupResources) -Types $script:ResourceTypes.webApp
+        $sites = Get-Candidates -All (Get-GroupResources) -Types $script:ResourceTypes.webApp -Workload 'web'
         $siteChoice = Select-StagingResource $sites
         if ($siteChoice.selected) {
             $previous = $script:Inventory.resources.webApp

@@ -164,7 +164,7 @@
       "webhookUrl": "https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook",
       "runtime": "dotnet-isolated",
       "runtimeVersion": "10.0",
-      "identityType": "UserAssigned"
+      "identityType": "SystemAssigned, UserAssigned"
     }
   },
   "roleAssignments": [
@@ -175,9 +175,9 @@
       "role": "AcrPull",
       "scope": "Container Registry",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.ContainerRegistry/registries/maroon1stagingacr",
-      "status": "blocked",
-      "detail": "Web app identity is not available.",
-      "assignmentId": ""
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.ContainerRegistry/registries/maroon1stagingacr",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.ContainerRegistry/registries/maroon1stagingacr/providers/Microsoft.Authorization/roleAssignments/b8d1d350-df49-4bbe-94a0-55c6a1debc4c"
     },
     {
       "key": "web-appconfig",
@@ -186,9 +186,9 @@
       "role": "App Configuration Data Reader",
       "scope": "App Configuration",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
-      "status": "blocked",
-      "detail": "Web app identity is not available.",
-      "assignmentId": ""
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/3242fec6-9403-43ea-814c-535054f4c7e1"
     },
     {
       "key": "web-kv",
@@ -197,9 +197,9 @@
       "role": "Key Vault Secrets User",
       "scope": "Key Vault",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
-      "status": "blocked",
-      "detail": "Web app identity is not available.",
-      "assignmentId": ""
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/f9e27381-70cc-43c0-a7fb-89cfe81a22f3"
     },
     {
       "key": "web-storage",
@@ -208,9 +208,9 @@
       "role": "Storage Blob Data Contributor",
       "scope": "Storage account",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging",
-      "status": "blocked",
-      "detail": "Web app identity is not available.",
-      "assignmentId": ""
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging/providers/Microsoft.Authorization/roleAssignments/2d2890a0-c811-4a89-83ca-383d452096c3"
     },
     {
       "key": "web-foundry",
@@ -219,8 +219,8 @@
       "role": "Azure AI User",
       "scope": "Microsoft Foundry",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.CognitiveServices/accounts/foundry-chat-staging",
-      "status": "blocked",
-      "detail": "Web app identity is not available.",
+      "status": "failed",
+      "detail": "Role definition 'Azure AI User' was not found.",
       "assignmentId": ""
     },
     {
@@ -230,8 +230,8 @@
       "role": "App Configuration Data Reader",
       "scope": "App Configuration",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
-      "status": "assigned",
-      "detail": "Created on attempt 1.",
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
       "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/3b670b2e-f924-40c1-b6e1-a05163ecc547"
     },
     {
@@ -246,14 +246,19 @@
       "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/c2b4d4fb-ba2b-4d2f-8df1-6bc25240c878"
     }
   ],
-  "appSettings": {},
+  "appSettings": {
+    "WEBSITES_PORT": "8080",
+    "ASPNETCORE_ENVIRONMENT": "Staging",
+    "AzureAppConfiguration__Endpoint": "https://appcfg-maroon1-staging.azconfig.io"
+  },
   "sqlEntraAdmin": {
     "set": true,
     "login": "ibrokeggs@gmail.com",
     "detail": "Firewall rules, passwords, and database users were not changed."
   },
   "webAppAcrUseManagedIdentityCreds": false,
-  "updatedAt": "2026-12-13T19:33:46.4802082Z",
-  "lastPhase": "discover",
-  "appSettingsNote": "Not applied. No web app exists yet. Re-run -Phase settings after the App Service plan and web app are created."
+  "updatedAt": "2026-12-15T01:32:41.8187987Z",
+  "lastPhase": "appservice",
+  "appSettingsNote": null,
+  "webAppAcrManagedIdentityDetail": "az webapp config set -g rg-maroon1-staging -n func-maroon1-stg --generic-configurations {\"acrUseManagedIdentityCreds\": true} failed (1): ERROR: The command failed with an unexpected error. Here is the traceback:\nERROR: not enough values to unpack (expected 2, got 1)\nTraceback (most recent call last):\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/util.py\", line 606, in shell_safe_json_parse\n  File \"json\\__init__.py\", line 365, in loads\n  File \"json\\decoder.py\", line 345, in decode\n  File \"json\\decoder.py\", line 361, in raw_decode\njson.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\nThe above exception was the direct cause of the following exception:\nTraceback (most recent call last):\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/command_modules/appservice/custom.py\", line 3197, in update_site_configs\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/util.py\", line 551, in get_json_object\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/util.py\", line 632, in shell_safe_json_parse\nazure.cli.core.azclierror.InvalidArgumentValueError: Failed to parse string as JSON:\n{acrUseManagedIdentityCreds: true}\nError detail: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\nDuring handling of the above exception, another exception occurred:\nTraceback (most recent call last):\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\knack/cli.py\", line 233, in invoke\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/commands/__init__.py\", line 677, in execute\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/commands/__init__.py\", line 820, in _run_jobs_serially\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/commands/__init__.py\", line 789, in _run_job\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/commands/__init__.py\", line 335, in __call__\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/core/commands/command_operation.py\", line 120, in handler\n  File \"D:\\a\\_work\\1\\s\\build_scripts\\windows\\artifacts\\cli\\Lib\\site-packages\\azure/cli/command_modules/appservice/custom.py\", line 3203, in update_site_configs\nValueError: not enough values to unpack (expected 2, got 1)\nTo check existing issues, please visit: https://github.com/Azure/azure-cli/issues"
 }
