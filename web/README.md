@@ -15,6 +15,22 @@ Default: `http://localhost:3000`. Functions should be running on `http://localho
 
 Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.settings.json`. Functions worker CORS allows `http://localhost:3000` (and optional `Web:Origin` in App Configuration).
 
+## Staging static website
+
+A one-user test build is hosted on Azure Storage static website `stmaroon1web`:
+
+- Site: `https://stmaroon1web.z13.web.core.windows.net/`
+- API: staging Function `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net`
+- CORS origin: App Configuration `Web:Origin` (label `staging`) plus Function host CORS
+
+Rebuild and upload:
+
+```powershell
+./infra/staging/deploy-web-static.ps1
+```
+
+The production build uses TanStack Start SPA mode so Storage can serve `index.html` for `/` and as the 404 document for client routes such as `/login`.
+
 Set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`. Functions startup applies `db/scripts/` (including `Subscribers`) when the connection string is set.
 
 ## OpenAPI / codegen

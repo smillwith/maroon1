@@ -41,6 +41,13 @@
       "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
       "location": "eastus",
       "reason": "Another Storage account was selected (stmaroon1staging)."
+    },
+    {
+      "type": "storageAccount",
+      "name": "stmaroon1web",
+      "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1web",
+      "location": "eastus",
+      "reason": "Another Storage account was selected (stmaroon1staging)."
     }
   ],
   "resources": {
@@ -164,7 +171,14 @@
       "webhookUrl": "https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook",
       "runtime": "dotnet-isolated",
       "runtimeVersion": "10.0",
-      "identityType": "UserAssigned"
+      "identityType": "SystemAssigned, UserAssigned",
+      "principalId": "aa2d1f02-657b-41b2-baa4-55a5d13e2f7e",
+      "userAssignedIdentities": {
+        "name": "func-maroon1-stg-uami",
+        "id": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourcegroups/rg-maroon1-staging/providers/Microsoft.ManagedIdentity/userAssignedIdentities/func-maroon1-stg-uami",
+        "clientId": "660286c0-97b8-44da-91a2-abaaeceb8ccc",
+        "principalId": "a753ad20-7266-44b4-992f-e19356bcb44c"
+      }
     }
   },
   "roleAssignments": [
@@ -216,7 +230,7 @@
       "key": "web-foundry",
       "assignee": "Web app identity",
       "assigneeKind": "webApp",
-      "role": "Azure AI User",
+      "role": "Foundry User",
       "scope": "Microsoft Foundry",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.CognitiveServices/accounts/foundry-chat-staging",
       "status": "blocked",
@@ -230,8 +244,8 @@
       "role": "App Configuration Data Reader",
       "scope": "App Configuration",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
-      "status": "assigned",
-      "detail": "Created on attempt 1.",
+      "status": "already present",
+      "detail": "signed-in user: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
       "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/3b670b2e-f924-40c1-b6e1-a05163ecc547"
     },
     {
@@ -242,8 +256,52 @@
       "scope": "Key Vault",
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
       "status": "already present",
-      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "detail": "signed-in user: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
       "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/c2b4d4fb-ba2b-4d2f-8df1-6bc25240c878"
+    },
+    {
+      "key": "func-appconfig",
+      "assignee": "Function app identity",
+      "assigneeKind": "functionApp",
+      "role": "App Configuration Data Reader",
+      "scope": "App Configuration",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
+      "status": "already present",
+      "detail": "system-assigned: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging func-maroon1-stg-uami: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.AppConfiguration/configurationStores/appcfg-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/3242fec6-9403-43ea-814c-535054f4c7e1"
+    },
+    {
+      "key": "func-kv",
+      "assignee": "Function app identity",
+      "assigneeKind": "functionApp",
+      "role": "Key Vault Secrets User",
+      "scope": "Key Vault",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "status": "already present",
+      "detail": "system-assigned: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging func-maroon1-stg-uami: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.KeyVault/vaults/kv-maroon1-staging/providers/Microsoft.Authorization/roleAssignments/f9e27381-70cc-43c0-a7fb-89cfe81a22f3"
+    },
+    {
+      "key": "func-storage",
+      "assignee": "Function app identity",
+      "assigneeKind": "functionApp",
+      "role": "Storage Blob Data Contributor",
+      "scope": "Storage account",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging",
+      "status": "already present",
+      "detail": "system-assigned: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging func-maroon1-stg-uami: Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/stmaroon1staging/providers/Microsoft.Authorization/roleAssignments/2d2890a0-c811-4a89-83ca-383d452096c3"
+    },
+    {
+      "key": "func-foundry",
+      "assignee": "Function app identity",
+      "assigneeKind": "functionApp",
+      "role": "Foundry User",
+      "scope": "Microsoft Foundry",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.CognitiveServices/accounts/foundry-chat-staging",
+      "status": "assigned",
+      "detail": "system-assigned: Created on attempt 1. func-maroon1-stg-uami: Created on attempt 1.",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.CognitiveServices/accounts/foundry-chat-staging/providers/Microsoft.Authorization/roleAssignments/550c7eec-0971-4636-a1ac-c49247ccd80f"
     }
   ],
   "appSettings": {},
@@ -253,7 +311,7 @@
     "detail": "Firewall rules, passwords, and database users were not changed."
   },
   "webAppAcrUseManagedIdentityCreds": false,
-  "updatedAt": "2026-12-13T19:33:46.4802082Z",
-  "lastPhase": "discover",
+  "updatedAt": "2026-12-20T00:09:14.5062273Z",
+  "lastPhase": "roles",
   "appSettingsNote": "Not applied. No web app exists yet. Re-run -Phase settings after the App Service plan and web app are created."
 }

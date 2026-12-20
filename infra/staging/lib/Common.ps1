@@ -589,10 +589,16 @@ function Write-StagingDocument {
     if ($vaultUri) { $lines.Add("- Key Vault: ``$vaultUri``") } else { $lines.Add('- Key Vault: not found') }
     $webhookUrl = Get-DictionaryValue $inventory.resources.functionApp 'webhookUrl'
     if ($webhookUrl) { $lines.Add("- Twilio webhook (POST): ``$webhookUrl``") } else { $lines.Add('- Twilio webhook: function app not discovered') }
+    $functionHost = Get-DictionaryValue $inventory.resources.functionApp 'hostname'
+    if ($functionHost) {
+        $lines.Add("- Foundry agent test (POST): ``https://$functionHost/api/agent/test`` — see [AGENT-FOUNDRY.md](../AGENT-FOUNDRY.md#test-endpoint-staging-function)")
+    }
     $lines.Add('')
     $lines.Add('## Role assignments')
     $lines.Add('')
     $lines.Add('Roles are assigned on the individual resource. A failed row is retried the next time the roles phase runs. Blocked rows are skipped until the recorded condition changes.')
+    $lines.Add('')
+    $lines.Add('The Function app identities need **App Configuration Data Reader** and **Key Vault Secrets User** on the store and vault. `AZURE_CLIENT_ID` makes `DefaultAzureCredential` use the user-assigned identity, so that identity must have those data-plane roles.')
     $lines.Add('')
     if ((ConvertTo-ObjectArray $inventory.roleAssignments).Count -eq 0) {
         $lines.Add('None recorded yet.')
@@ -642,6 +648,36 @@ function Write-StagingDocument {
         }
     }
     $lines.Add('')
+    $webhookUrl = Get-DictionaryValue $inventory.resources.functionApp 'webhookUrl'
+    $functionName = Get-DictionaryValue $inventory.resources.functionApp 'name'
+    if ($functionName) {
+        $lines.Add('### Function app (webhook + SQL)')
+        $lines.Add('')
+        $lines.Add("Configure on **$functionName** so the deployed worker can read App Configuration and SQL:")
+        $lines.Add('')
+        $lines.Add('| Setting | Purpose |')
+        $lines.Add('|---------|---------|')
+        $appConfigEndpoint = Get-DictionaryValue $inventory.resources.appConfiguration 'endpoint'
+        if ($appConfigEndpoint) {
+            $lines.Add("| ``AzureAppConfiguration__Endpoint`` | ``$appConfigEndpoint`` |")
+        }
+        $lines.Add('| Managed identity | System-assigned and user-assigned identities need **App Configuration Data Reader** and **Key Vault Secrets User**. `AZURE_CLIENT_ID` selects the user-assigned identity. |')
+        $lines.Add('| App Configuration key | `ConnectionStrings:Maroon1` → Key Vault SQL connection string (any label, including unlabeled) |')
+        $lines.Add('| App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName`; `Auth:JwtSigningKey`; Twilio settings |')
+        $lines.Add('| Foundry access | Function identity **Foundry User** on the Foundry account |')
+        $lines.Add('| SQL firewall | Allow Azure services; function outbound from Azure qualifies |')
+        $lines.Add('')
+        if ($webhookUrl) {
+            $lines.Add('### Verify webhook SQL logging')
+            $lines.Add('')
+            $lines.Add('1. Ensure `ConnectionStrings:Maroon1` resolves in App Configuration.')
+            $lines.Add('2. Deploy latest `develop`. The first successful start applies pending files from `db/scripts/` and records them in `dbo.SchemaScripts`.')
+            $lines.Add('3. Confirm journal rows: `SELECT Name, AppliedAtUtc FROM dbo.SchemaScripts ORDER BY Name;`')
+            $lines.Add("4. POST ``$webhookUrl`` with a JSON body.")
+            $lines.Add('5. Expect **200** with `persisted: true`.')
+            $lines.Add('')
+        }
+    }
     $directory = Split-Path -Parent $script:StagingDocPath
     if (-not (Test-Path -LiteralPath $directory)) {
         New-Item -ItemType Directory -Path $directory | Out-Null

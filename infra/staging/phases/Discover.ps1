@@ -146,6 +146,31 @@ function New-SelectedRecord {
     return (Merge-ResourceOrigin -Previous $Previous -Record $record)
 }
 
+function Get-UserAssignedIdentityRecords {
+    param($UserAssignedIdentities)
+    $records = New-Object System.Collections.Generic.List[object]
+    if ($null -eq $UserAssignedIdentities) { return $records }
+    $keys = @()
+    if ($UserAssignedIdentities -is [System.Collections.IDictionary]) {
+        $keys = @($UserAssignedIdentities.Keys)
+    }
+    else {
+        $keys = @($UserAssignedIdentities.PSObject.Properties.Name)
+    }
+    foreach ($key in $keys) {
+        $entry = Get-DictionaryValue $UserAssignedIdentities ([string]$key)
+        $leaf = [string]$key
+        if ($leaf.Contains('/')) { $leaf = ($leaf -split '/')[-1] }
+        $records.Add([ordered]@{
+            name        = $leaf
+            id          = [string]$key
+            clientId    = [string](Get-DictionaryValue $entry 'clientId')
+            principalId = [string](Get-DictionaryValue $entry 'principalId')
+        })
+    }
+    return $records
+}
+
 function Add-ArmDetails {
     param($Record)
     if (-not $Record.id) { return $Record }
@@ -207,6 +232,9 @@ function Add-ArmDetails {
             $identity = Get-DictionaryValue $arm 'identity'
             $identityType = Get-DictionaryValue $identity 'type'
             if ($identityType) { $Record.identityType = [string]$identityType }
+            $principal = Get-DictionaryValue $identity 'principalId'
+            if ($principal) { $Record.principalId = [string]$principal }
+            $Record.userAssignedIdentities = Get-UserAssignedIdentityRecords (Get-DictionaryValue $identity 'userAssignedIdentities')
         }
         'functionAppPlan' {
             $reserved = Get-DictionaryValue $props 'reserved'

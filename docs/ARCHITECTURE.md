@@ -74,7 +74,7 @@ flowchart TB
 
 - **Stack:** TanStack Start, Tailwind CSS, TanStack Query, Hey API codegen from [`web/openapi.json`](../web/openapi.json).
 - **Routes:** `/`, `/login`, `/register`, `/terms`, `/privacy` (legal copy is placeholder).
-- **Hosting:** local `npm run dev` only in this slice.
+- **Hosting:** local `npm run dev`, plus a staging static website on Storage account `stmaroon1web` (`https://stmaroon1web.z13.web.core.windows.net/`) that calls the staging Function. Deploy with [`infra/staging/deploy-web-static.ps1`](../infra/staging/deploy-web-static.ps1).
 
 ## API layer (`api/`)
 

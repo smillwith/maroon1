@@ -1,4 +1,6 @@
 # Phase roles: enable the web app identity and assign each resource-scoped role.
+# Function app identities are included because the staging worker reads App Configuration
+# and Key Vault with DefaultAzureCredential. AZURE_CLIENT_ID selects the user-assigned identity.
 # One failed assignment is recorded. The next run retries failed rows.
 
 $script:RoleSpecs = @(
@@ -6,7 +8,11 @@ $script:RoleSpecs = @(
     @{ Key = 'web-appconfig'; AssigneeKind = 'webApp'; Role = 'App Configuration Data Reader'; ScopeType = 'appConfiguration' }
     @{ Key = 'web-kv'; AssigneeKind = 'webApp'; Role = 'Key Vault Secrets User'; ScopeType = 'keyVault' }
     @{ Key = 'web-storage'; AssigneeKind = 'webApp'; Role = 'Storage Blob Data Contributor'; ScopeType = 'storageAccount' }
-    @{ Key = 'web-foundry'; AssigneeKind = 'webApp'; Role = 'Azure AI User'; ScopeType = 'foundry' }
+    @{ Key = 'web-foundry'; AssigneeKind = 'webApp'; Role = 'Foundry User'; ScopeType = 'foundry' }
+    @{ Key = 'func-appconfig'; AssigneeKind = 'functionApp'; Role = 'App Configuration Data Reader'; ScopeType = 'appConfiguration' }
+    @{ Key = 'func-kv'; AssigneeKind = 'functionApp'; Role = 'Key Vault Secrets User'; ScopeType = 'keyVault' }
+    @{ Key = 'func-storage'; AssigneeKind = 'functionApp'; Role = 'Storage Blob Data Contributor'; ScopeType = 'storageAccount' }
+    @{ Key = 'func-foundry'; AssigneeKind = 'functionApp'; Role = 'Foundry User'; ScopeType = 'foundry' }
     @{ Key = 'user-appconfig'; AssigneeKind = 'signedInUser'; Role = 'App Configuration Data Reader'; ScopeType = 'appConfiguration' }
     @{ Key = 'user-kv'; AssigneeKind = 'signedInUser'; Role = 'Key Vault Secrets User'; ScopeType = 'keyVault' }
 )
@@ -31,7 +37,11 @@ function Set-RoleRow {
 
 function New-RoleRow {
     param($Spec, [string]$Status, [string]$Detail, [string]$AssignmentId, [string]$ScopeId)
-    $assignee = if ($Spec.AssigneeKind -eq 'webApp') { 'Web app identity' } else { 'Signed-in user' }
+    $assignee = switch ($Spec.AssigneeKind) {
+        'webApp' { 'Web app identity' }
+        'functionApp' { 'Function app identity' }
+        default { 'Signed-in user' }
+    }
     [ordered]@{
         key          = $Spec.Key
         assignee     = $assignee
@@ -140,42 +150,79 @@ function Grant-RoleSpec {
         return
     }
 
-    $objectId = $null
-    $principalName = $null
-    $principalType = 'ServicePrincipal'
-    if ($Spec.AssigneeKind -eq 'webApp') {
-        $objectId = [string]$script:Inventory.resources.webApp.principalId
-        $principalType = 'ServicePrincipal'
-        if (-not $objectId) {
-            Set-RoleRow (New-RoleRow -Spec $Spec -Status 'blocked' -Detail 'Web app identity is not available.' -ScopeId $scopeId)
-            return
+    $principals = @(Get-RolePrincipals $Spec)
+    if ($principals.Count -eq 0) {
+        $blocked = switch ($Spec.AssigneeKind) {
+            'webApp' { 'Web app identity is not available.' }
+            'functionApp' { 'Function app identity is not available.' }
+            default { 'Signed-in user could not be resolved.' }
         }
-    }
-    else {
-        $principalType = 'User'
-        $objectId = [string]$script:Inventory.signedInUser.objectId
-        $principalName = [string]$script:Inventory.signedInUser.name
-        if (-not $objectId -and -not $principalName) {
-            Set-RoleRow (New-RoleRow -Spec $Spec -Status 'blocked' -Detail 'Signed-in user could not be resolved.' -ScopeId $scopeId)
-            return
-        }
-    }
-
-    $roleId = Get-RoleDefinitionId $Spec.Role
-    $existing = Find-ExistingAssignment -ScopeId $scopeId -RoleName $Spec.Role -RoleId $roleId -ObjectId $objectId -PrincipalName $principalName
-    if ($existing) {
-        $existingScope = [string](Get-DictionaryValue $existing 'scope')
-        Set-RoleRow (New-RoleRow -Spec $Spec -Status 'already present' -Detail "Existing assignment scope: $existingScope" -AssignmentId ([string](Get-DictionaryValue $existing 'id')) -ScopeId $scopeId)
-        Write-Host "$($Spec.Role) on $($Spec.ScopeType) is already present."
+        Set-RoleRow (New-RoleRow -Spec $Spec -Status 'blocked' -Detail $blocked -ScopeId $scopeId)
         return
     }
 
-    $arguments = @('role', 'assignment', 'create', '--role', $Spec.Role, '--scope', $scopeId, '-o', 'json')
-    if ($objectId) {
-        $arguments += @('--assignee-object-id', $objectId, '--assignee-principal-type', $principalType)
+    $roleId = Get-RoleDefinitionId $Spec.Role
+    $details = New-Object System.Collections.Generic.List[string]
+    $assignmentId = $null
+    $status = 'already present'
+    foreach ($principal in $principals) {
+        $result = Grant-RoleToPrincipal -Spec $Spec -ScopeId $scopeId -RoleId $roleId -ObjectId $principal.objectId -PrincipalName $principal.principalName -PrincipalType $principal.principalType
+        $label = if ($principal.label) { $principal.label } else { $principal.objectId }
+        $details.Add("$label`: $($result.detail)")
+        if ($result.assignmentId -and -not $assignmentId) { $assignmentId = $result.assignmentId }
+        if ($result.status -eq 'failed') { $status = 'failed' }
+        elseif ($result.status -eq 'assigned' -and $status -ne 'failed') { $status = 'assigned' }
+    }
+    Set-RoleRow (New-RoleRow -Spec $Spec -Status $status -Detail ($details -join ' ') -AssignmentId $assignmentId -ScopeId $scopeId)
+}
+
+function Get-RolePrincipals {
+    param($Spec)
+    $principals = New-Object System.Collections.Generic.List[object]
+    if ($Spec.AssigneeKind -eq 'webApp') {
+        $objectId = [string]$script:Inventory.resources.webApp.principalId
+        if ($objectId) {
+            $principals.Add([ordered]@{ objectId = $objectId; principalName = $null; principalType = 'ServicePrincipal'; label = 'web app' })
+        }
+        return $principals
+    }
+    if ($Spec.AssigneeKind -eq 'functionApp') {
+        $functionApp = $script:Inventory.resources.functionApp
+        $systemId = [string](Get-DictionaryValue $functionApp 'principalId')
+        if ($systemId) {
+            $principals.Add([ordered]@{ objectId = $systemId; principalName = $null; principalType = 'ServicePrincipal'; label = 'system-assigned' })
+        }
+        foreach ($identity in (ConvertTo-ObjectArray (Get-DictionaryValue $functionApp 'userAssignedIdentities'))) {
+            $objectId = [string](Get-DictionaryValue $identity 'principalId')
+            if (-not $objectId) { continue }
+            $name = [string](Get-DictionaryValue $identity 'name')
+            $principals.Add([ordered]@{ objectId = $objectId; principalName = $null; principalType = 'ServicePrincipal'; label = $(if ($name) { $name } else { 'user-assigned' }) })
+        }
+        return $principals
+    }
+    $objectId = [string]$script:Inventory.signedInUser.objectId
+    $principalName = [string]$script:Inventory.signedInUser.name
+    if ($objectId -or $principalName) {
+        $principals.Add([ordered]@{ objectId = $objectId; principalName = $principalName; principalType = 'User'; label = 'signed-in user' })
+    }
+    return $principals
+}
+
+function Grant-RoleToPrincipal {
+    param($Spec, [string]$ScopeId, [string]$RoleId, [string]$ObjectId, [string]$PrincipalName, [string]$PrincipalType)
+    $existing = Find-ExistingAssignment -ScopeId $ScopeId -RoleName $Spec.Role -RoleId $RoleId -ObjectId $ObjectId -PrincipalName $PrincipalName
+    if ($existing) {
+        $existingScope = [string](Get-DictionaryValue $existing 'scope')
+        Write-Host "$($Spec.Role) on $($Spec.ScopeType) is already present."
+        return @{ status = 'already present'; detail = "Existing assignment scope: $existingScope"; assignmentId = [string](Get-DictionaryValue $existing 'id') }
+    }
+
+    $arguments = @('role', 'assignment', 'create', '--role', $Spec.Role, '--scope', $ScopeId, '-o', 'json')
+    if ($ObjectId) {
+        $arguments += @('--assignee-object-id', $ObjectId, '--assignee-principal-type', $PrincipalType)
     }
     else {
-        $arguments += @('--assignee', $principalName)
+        $arguments += @('--assignee', $PrincipalName)
     }
 
     $attempt = 0
@@ -183,22 +230,19 @@ function Grant-RoleSpec {
         $attempt++
         $result = Invoke-AzCli -Arguments $arguments -ExpectJson -AllowFailure
         if ($result.ExitCode -eq 0) {
-            Set-RoleRow (New-RoleRow -Spec $Spec -Status 'assigned' -Detail "Created on attempt $attempt." -AssignmentId ([string](Get-DictionaryValue $result.Json 'id')) -ScopeId $scopeId)
             Write-Host "Assigned $($Spec.Role) on $($script:TypeLabels[$Spec.ScopeType])."
-            return
+            return @{ status = 'assigned'; detail = "Created on attempt $attempt."; assignmentId = [string](Get-DictionaryValue $result.Json 'id') }
         }
         if ($result.Text -match '(?i)RoleAssignmentExists|already exists') {
-            Set-RoleRow (New-RoleRow -Spec $Spec -Status 'already present' -Detail 'The assignment already existed when create was attempted.' -ScopeId $scopeId)
-            return
+            return @{ status = 'already present'; detail = 'The assignment already existed when create was attempted.'; assignmentId = $null }
         }
         if ((Test-PrincipalDelay $result.Text) -and $attempt -lt 6) {
             Write-Host "Principal is not visible in Azure AD yet. Waiting 10 seconds (attempt $attempt of 5)."
             Start-Sleep -Seconds 10
             continue
         }
-        Set-RoleRow (New-RoleRow -Spec $Spec -Status 'failed' -Detail $result.Text -ScopeId $scopeId)
         Write-Host "Failed $($Spec.Role) on $($script:TypeLabels[$Spec.ScopeType]). Continuing with the remaining roles."
-        return
+        return @{ status = 'failed'; detail = $result.Text; assignmentId = $null }
     }
 }
 
