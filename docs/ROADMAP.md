@@ -10,7 +10,7 @@ Phased delivery for **Subscriber** SMS chat with **Twilio** and a Foundry-backed
 
 | Deliverable | Status |
 |-------------|--------|
-| Staging function deploy (`develop`) | Done — [deploy-function-staging.yml](../.github/workflows/deploy-function-staging.yml) |
+| Staging deploy (`main`) | Done — [deploy-function-staging.yml](../.github/workflows/deploy-function-staging.yml), [deploy-web-staging.yml](../.github/workflows/deploy-web-staging.yml) |
 | `db/scripts/001_create_webhook_request_logs.sql` | Done — audit table for raw webhook ingress |
 | `lib/Maroon1.Persistence` | Done — Dapper + `ConnectionStrings:Maroon1` |
 | Webhook SQL logging (`POST /api/webhook`) | Done — body + metadata in `WebhookRequestLogs` |
