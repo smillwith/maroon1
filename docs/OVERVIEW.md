@@ -30,7 +30,7 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 | `db/scripts/` | SQL DDL applied at Functions startup (journal `SchemaScripts`) |
 | `api.tests/` | xUnit tests (`Maroon1.Api.Tests`) |
 | `docs/` | Architecture and operational documentation |
-| `.github/workflows/` | CI (`ci.yml`) and staging function deploy (`deploy-function-staging.yml` on `develop`) |
+| `.github/workflows/` | CI (`ci.yml`) and staging deploy on `main` (`deploy-function-staging.yml`, `deploy-web-staging.yml`) |
 | `docs/` | Architecture, chat domain, roadmap (see table below) |
 | `.github/workflows/` | CI (and future CD) pipelines |
 | `Dockerfile` | Container image for Azure App Service |
@@ -46,7 +46,7 @@ Primary product narrative: [CHAT.md](CHAT.md). Delivery phases: [ROADMAP.md](ROA
 | Data | **Azure SQL** + **Dapper** ([DATA-MODEL.md](DATA-MODEL.md)) |
 | Objects / files | **Azure Blob Storage** (TBD use cases) |
 | Agents | **Microsoft Foundry** (Azure AI agent platform; integration TBD) |
-| CI/CD | **GitHub Actions** → CI on `main`; zip-deploy function on `develop`; future push to ACR and App Service per environment |
+| CI/CD | **GitHub Actions** → CI on `main`; staging function + static web deploy on `main`; future push to ACR and App Service per environment |
 | Integration | **Twilio** webhooks (HTTPS to the function) and REST APIs |
 | CI/CD | **GitHub Actions** → build, test, push to ACR, deploy per environment |
 | Integration | **Twilio** SMS webhooks and REST ([TWILIO-SMS.md](TWILIO-SMS.md)) |

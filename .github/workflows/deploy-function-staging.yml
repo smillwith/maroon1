@@ -1,9 +1,9 @@
-# Build and deploy the staging webhook function (Flex Consumption) on push to develop.
+# Build and deploy the staging webhook function (Flex Consumption) on push to main.
 name: Deploy function (staging)
 
 on:
   push:
-    branches: [develop]
+    branches: [main]
 
 permissions:
   id-token: write

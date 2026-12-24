@@ -17,6 +17,25 @@ Copy `functions/Maroon1.Functions/local.settings.json.example` to `local.setting
 
 Set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`. Functions startup applies `db/scripts/` (including `Subscribers`) when the connection string is set.
 
+## Staging static website
+
+The staging UI is hosted on Azure Storage static website account **`stmaroon1web`**:
+
+- Site: `https://stmaroon1web.z13.web.core.windows.net/`
+- API: `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net` (baked in at build via `VITE_FUNCTIONS_BASE_URL`)
+
+Production builds use **TanStack Start SPA mode** (`web/vite.config.ts`) so Storage can serve `index.html` for `/` and as the 404 document (client routes like `/login`, `/agents`, `/chat/agent1`).
+
+**CI:** push to `main` (e.g. merge) runs [`.github/workflows/deploy-web-staging.yml`](../.github/workflows/deploy-web-staging.yml) — build `web/`, then `az storage blob upload-batch` to container `$web` using the same GitHub OIDC app as the Functions deploy. That identity needs **Storage Blob Data Contributor** on `stmaroon1web`.
+
+**Manual deploy** (Azure CLI signed in):
+
+```powershell
+./infra/staging/deploy-web-static.ps1
+```
+
+**One-time Azure setup** (already done for staging): storage account with static website (`index.html` + `404` → `index.html`), public blob access for `$web`, Function host CORS + App Configuration `Web:Origin` (label `staging`) including the storage site origin.
+
 ## OpenAPI / codegen
 
 - Live document: `GET http://localhost:7071/api/swagger.json` (UI: `/api/swagger/ui`)
