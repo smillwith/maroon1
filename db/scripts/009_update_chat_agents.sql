@@ -6,7 +6,7 @@ BEGIN
     UPDATE dbo.ChatAgents
     SET
         DisplayName      = N'Amelia',
-        Description      = N'Default chat agent. Chat about things that are important to you.',
+        Description      = N'A chill mature woman who enjoys talking tights and pantyhose.',
         FoundryAgentName = N'cool-agent-g1rq71dmjk',
         AvatarFileName   = N'agent1.png',
         SortOrder        = 0,
@@ -16,7 +16,7 @@ BEGIN
     UPDATE dbo.ChatAgents
     SET
         DisplayName      = N'Natalie',
-        Description      = N'A more tailored agent designed for specific purposes.',
+        Description      = N'A trusted female friend who knows about your history and family.',
         FoundryAgentName = N'cool-agent-xv04hw2fjr',
         AvatarFileName   = N'agent2.png',
         SortOrder        = 1,
