@@ -17,7 +17,7 @@ Central **Twilio** SMS chat service for **Subscribers** and an Azure Foundry-bac
 | Docs | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) (index), [`docs/CHAT.md`](docs/CHAT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Container | [`Dockerfile`](Dockerfile) — Linux image for Azure App Service |
 | CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
-| Staging function deploy | [`.github/workflows/deploy-function-staging.yml`](.github/workflows/deploy-function-staging.yml) (`develop`) |
+| Staging deploy (function + web) | [`deploy-function-staging.yml`](.github/workflows/deploy-function-staging.yml), [`deploy-web-staging.yml`](.github/workflows/deploy-web-staging.yml) (`main`) |
 
 ## Planned stack
 

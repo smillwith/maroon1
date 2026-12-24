@@ -55,6 +55,7 @@ None.
 
 - App Configuration: `https://appcfg-maroon1-staging.azconfig.io`
 - Key Vault: `https://kv-maroon1-staging.vault.azure.net/`
+- Web SPA (Storage static site): `https://stmaroon1web.z13.web.core.windows.net/` — deploy via [`.github/workflows/deploy-web-staging.yml`](../../.github/workflows/deploy-web-staging.yml) on `main` or [`infra/staging/deploy-web-static.ps1`](../../infra/staging/deploy-web-static.ps1)
 - Twilio webhook (POST): `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/webhook`
 - Foundry agent test (POST): `https://func-maroon1-stg-hwgrdqgddxh5f0b9.eastus-01.azurewebsites.net/api/agent/test` — see [AGENT-FOUNDRY.md](../AGENT-FOUNDRY.md#test-endpoint-staging-function)
 

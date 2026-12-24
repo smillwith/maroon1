@@ -46,7 +46,7 @@ docker build -t maroon1-api .
 - **Dapper** for SQL; versioned scripts in `db/scripts/` applied on Functions startup—**no Entity Framework** ([DATA-MODEL.md](docs/DATA-MODEL.md)). `IChatStore` appends accepted `Messages` only; raw agent attempts go to `AgentRequestLogs`.
 - Target **ACR** + **App Service**, **App Configuration** for secrets (`api/appsettings.develop.json` for local endpoint), **Azure SQL** / **Blob** / **Foundry** per `docs/ARCHITECTURE.md`. Agentic dynamic startup: not yet implemented.
 - No secrets in source; use configuration providers and documented env vars.
-- CI: `.github/workflows/ci.yml`. Staging function CD: `.github/workflows/deploy-function-staging.yml` on `develop` (OIDC repo variables).
+- CI: `.github/workflows/ci.yml`. Staging CD (function + web): `.github/workflows/deploy-function-staging.yml` and `deploy-web-staging.yml` on `main` (OIDC repo variables).
 
 ## Cursor rules
 
