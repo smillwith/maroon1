@@ -8,7 +8,10 @@ public interface IChatStore
 
     Task CompleteAgentAttemptAsync(AgentRequestLogComplete complete, CancellationToken cancellationToken = default);
 
-    Task<Conversation?> GetActiveConversationAsync(Guid subscriberId, CancellationToken cancellationToken = default);
+    Task<Conversation?> GetActiveConversationAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken = default);
 
     Task<AppendAcceptedMessageResult?> TryAppendAcceptedMessageAsync(
         AcceptedMessageInsert message,
@@ -16,6 +19,7 @@ public interface IChatStore
 
     Task<IReadOnlyList<Message>> ListRecentMessagesAsync(
         Guid subscriberId,
+        string chatAgentId,
         int take = DefaultRecentMessageTake,
         CancellationToken cancellationToken = default);
 

@@ -60,7 +60,12 @@ public class AuthFunction(
 
         var token = jwtTokenService.CreateToken(subscriber);
         logger.LogInformation("Subscriber registered. SubscriberId={SubscriberId}", subscriber.Id);
-        return new ObjectResult(new AuthTokenResponse { SubscriberId = subscriber.Id, Token = token })
+        return new ObjectResult(new AuthTokenResponse
+        {
+            SubscriberId = subscriber.Id,
+            Token = token,
+            LastChatAgentId = subscriber.LastChatAgentId,
+        })
         {
             StatusCode = StatusCodes.Status201Created,
         };
@@ -96,7 +101,12 @@ public class AuthFunction(
         }
 
         var token = jwtTokenService.CreateToken(subscriber);
-        return new OkObjectResult(new AuthTokenResponse { SubscriberId = subscriber.Id, Token = token });
+        return new OkObjectResult(new AuthTokenResponse
+        {
+            SubscriberId = subscriber.Id,
+            Token = token,
+            LastChatAgentId = subscriber.LastChatAgentId,
+        });
     }
 
     private IActionResult? Gate()

@@ -1,18 +1,26 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { ChatPanel } from '../components/ChatPanel'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { useAuth } from '../lib/auth-context'
+import { postAuthRoute } from '../lib/chat-navigation'
 
 export const Route = createFileRoute('/')({ component: Home })
 
 function Home() {
   const { session, hydrated } = useAuth()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (hydrated && session) {
+      void navigate(postAuthRoute(session.lastChatAgentId))
+    }
+  }, [hydrated, session, navigate])
 
   if (!hydrated) {
     return <p className="text-sm text-zinc-500">Loading…</p>
   }
 
   if (session) {
-    return <ChatPanel />
+    return <p className="text-sm text-zinc-500">Loading…</p>
   }
 
   return (

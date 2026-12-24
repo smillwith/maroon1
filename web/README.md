@@ -28,7 +28,9 @@ Set `Auth:JwtSigningKey` (32+ characters) plus `ConnectionStrings:Maroon1`. Func
 
 | Path | Page |
 |------|------|
-| `/` | Chat (signed in) or welcome (signed out) |
+| `/` | Welcome; signed-in users redirect to agents or last chat |
+| `/agents` | Choose a chat agent (ShadCN-style cards) |
+| `/chat/$agentId` | Chat with the selected agent |
 | `/login` | Log in |
 | `/register` | Register (accepts Terms + Privacy) |
 | `/terms` | Placeholder Terms of Service |

@@ -27,6 +27,32 @@ public static class ChatLimits
 public sealed class ChatSendRequest
 {
     public string? Body { get; set; }
+
+    public string? ChatAgentId { get; set; }
+}
+
+public sealed class ChatActiveAgentRequest
+{
+    public string? ChatAgentId { get; set; }
+}
+
+public sealed class ChatActiveAgentResponse
+{
+    public string LastChatAgentId { get; set; } = "";
+}
+
+public sealed class ChatAgentDto
+{
+    public string Id { get; set; } = "";
+
+    public string DisplayName { get; set; } = "";
+
+    public string Description { get; set; } = "";
+}
+
+public sealed class ChatAgentsResponse
+{
+    public IReadOnlyList<ChatAgentDto> Agents { get; set; } = [];
 }
 
 public sealed class ChatMessageDto
@@ -47,4 +73,6 @@ public sealed class ChatMessagesResponse
     public IReadOnlyList<ChatMessageDto> Messages { get; set; } = [];
 
     public string? AgentStatus { get; set; }
+
+    public string? ChatAgentId { get; set; }
 }

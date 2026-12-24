@@ -7,9 +7,14 @@ internal sealed class FakeConversationRepository : IConversationRepository
     public Task<Conversation?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(ById.TryGetValue(id, out var row) ? Clone(row) : null);
 
-    public Task<Conversation?> GetBySubscriberIdAsync(Guid subscriberId, CancellationToken cancellationToken = default)
+    public Task<Conversation?> GetBySubscriberAndChatAgentIdAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken = default)
     {
-        var row = ById.Values.SingleOrDefault(c => c.SubscriberId == subscriberId);
+        var row = ById.Values.SingleOrDefault(c =>
+            c.SubscriberId == subscriberId
+            && string.Equals(c.ChatAgentId, chatAgentId, StringComparison.Ordinal));
         return Task.FromResult(row is null ? null : Clone(row));
     }
 
@@ -46,6 +51,7 @@ internal sealed class FakeConversationRepository : IConversationRepository
     {
         Id = c.Id,
         SubscriberId = c.SubscriberId,
+        ChatAgentId = c.ChatAgentId,
         StartedAt = c.StartedAt,
         LastMessageAt = c.LastMessageAt,
         FoundryConversationId = c.FoundryConversationId,
@@ -112,6 +118,7 @@ internal sealed class FakeAgentRequestLogRepository : IAgentRequestLogRepository
             Id = id,
             SubscriberId = log.SubscriberId,
             ConversationId = log.ConversationId,
+            ChatAgentId = log.ChatAgentId,
             Channel = log.Channel.ToString(),
             CorrelationId = log.CorrelationId,
             Status = log.Status,

@@ -15,6 +15,7 @@ export type AuthCredentialsRequest = {
 export type AuthTokenResponse = {
     subscriberId: string;
     token: string;
+    lastChatAgentId?: string | null;
 };
 
 export type AuthErrorResponse = {
@@ -24,6 +25,28 @@ export type AuthErrorResponse = {
 
 export type ChatSendRequest = {
     body: string;
+    /**
+     * Chat agent id; defaults to the Subscriber LastChatAgentId when omitted.
+     */
+    chatAgentId?: string;
+};
+
+export type ChatActiveAgentRequest = {
+    chatAgentId: string;
+};
+
+export type ChatActiveAgentResponse = {
+    lastChatAgentId: string;
+};
+
+export type ChatAgent = {
+    id: string;
+    displayName: string;
+    description: string;
+};
+
+export type ChatAgentsResponse = {
+    agents: Array<ChatAgent>;
 };
 
 export type ChatMessage = {
@@ -37,6 +60,7 @@ export type ChatMessage = {
 export type ChatMessagesResponse = {
     messages: Array<ChatMessage>;
     agentStatus?: string | null;
+    chatAgentId?: string | null;
 };
 
 export type RegisterData = {
@@ -121,10 +145,77 @@ export type WebhookResponses = {
     200: unknown;
 };
 
-export type ListChatMessagesData = {
+export type ListChatAgentsData = {
     body?: never;
     path?: never;
     query?: never;
+    url: '/api/chat/agents';
+};
+
+export type ListChatAgentsErrors = {
+    /**
+     * Missing or invalid JWT
+     */
+    401: AuthErrorResponse;
+    /**
+     * SQL or JWT not configured
+     */
+    503: AuthErrorResponse;
+};
+
+export type ListChatAgentsError = ListChatAgentsErrors[keyof ListChatAgentsErrors];
+
+export type ListChatAgentsResponses = {
+    /**
+     * Active agents
+     */
+    200: ChatAgentsResponse;
+};
+
+export type ListChatAgentsResponse = ListChatAgentsResponses[keyof ListChatAgentsResponses];
+
+export type SetActiveChatAgentData = {
+    body: ChatActiveAgentRequest;
+    path?: never;
+    query?: never;
+    url: '/api/chat/active-agent';
+};
+
+export type SetActiveChatAgentErrors = {
+    /**
+     * Invalid agent or body
+     */
+    400: AuthErrorResponse;
+    /**
+     * Missing or invalid JWT
+     */
+    401: AuthErrorResponse;
+    /**
+     * SQL or JWT not configured
+     */
+    503: AuthErrorResponse;
+};
+
+export type SetActiveChatAgentError = SetActiveChatAgentErrors[keyof SetActiveChatAgentErrors];
+
+export type SetActiveChatAgentResponses = {
+    /**
+     * Selection saved
+     */
+    200: ChatActiveAgentResponse;
+};
+
+export type SetActiveChatAgentResponse = SetActiveChatAgentResponses[keyof SetActiveChatAgentResponses];
+
+export type ListChatMessagesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Chat agent id; defaults to the Subscriber LastChatAgentId when omitted.
+         */
+        chatAgentId?: string;
+    };
     url: '/api/chat/messages';
 };
 
@@ -159,7 +250,7 @@ export type SendChatMessageData = {
 
 export type SendChatMessageErrors = {
     /**
-     * Invalid body
+     * Invalid body, agent, or no agent selected
      */
     400: AuthErrorResponse;
     /**

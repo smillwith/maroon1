@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { loginMutation } from '../client/@tanstack/react-query.gen'
 import { useAuth } from '../lib/auth-context'
+import { postAuthRoute } from '../lib/chat-navigation'
 import { Button } from '@/components/ui/button'
 import { formatApiError } from '../lib/api-error'
 
@@ -17,8 +18,12 @@ function LoginPage() {
   const mutation = useMutation({
     ...loginMutation(),
     onSuccess: (data) => {
-      signIn({ subscriberId: data.subscriberId, token: data.token })
-      void navigate({ to: '/' })
+      signIn({
+        subscriberId: data.subscriberId,
+        token: data.token,
+        lastChatAgentId: data.lastChatAgentId,
+      })
+      void navigate(postAuthRoute(data.lastChatAgentId))
     },
   })
 

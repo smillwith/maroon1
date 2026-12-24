@@ -12,6 +12,8 @@ public sealed class AuthTokenResponse
     public Guid SubscriberId { get; set; }
 
     public string Token { get; set; } = "";
+
+    public string? LastChatAgentId { get; set; }
 }
 
 public sealed class AuthErrorResponse

@@ -7,6 +7,7 @@ type AuthContextValue = {
   hydrated: boolean
   signIn: (session: AuthSession) => void
   signOut: () => void
+  updateLastChatAgentId: (chatAgentId: string | null) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -31,6 +32,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut: () => {
         clearAuthSession()
         setSession(null)
+      },
+      updateLastChatAgentId: (chatAgentId) => {
+        setSession((current) => {
+          if (!current) {
+            return current
+          }
+          const next = { ...current, lastChatAgentId: chatAgentId }
+          writeAuthSession(next)
+          return next
+        })
       },
     }),
     [session, hydrated],

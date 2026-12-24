@@ -8,6 +8,8 @@ public sealed class AgentRequestLog
 
     public Guid? ConversationId { get; set; }
 
+    public string? ChatAgentId { get; set; }
+
     public string Channel { get; set; } = "";
 
     public Guid CorrelationId { get; set; }
@@ -32,6 +34,7 @@ public sealed class AgentRequestLog
 public sealed record AgentRequestLogInsert(
     Guid? SubscriberId,
     Guid? ConversationId,
+    string? ChatAgentId,
     MessageChannel Channel,
     Guid CorrelationId,
     string Status,
