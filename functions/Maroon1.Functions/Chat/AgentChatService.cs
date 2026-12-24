@@ -7,6 +7,8 @@ namespace Maroon1.Functions.Chat;
 public sealed class AgentChatService(
     IChatStore chatStore,
     IAgentRequestLogRepository agentRequestLogs,
+    IMessageProtector messageProtector,
+    ISubscriberMessageKeyProvider messageKeys,
     IAgentConversationClient agentClient,
     IChatAgentRepository chatAgents,
     ILogger<AgentChatService> logger)
@@ -94,10 +96,14 @@ public sealed class AgentChatService(
             channel = MessageChannel.Web;
         }
 
+        var userText = await UnprotectForSubscriberAsync(subscriberId, log.RequestBody, cancellationToken)
+            ?? log.RequestBody
+            ?? "";
+
         return await GenerateAcceptedReplyCoreAsync(
             subscriberId,
             log.ChatAgentId,
-            log.RequestBody,
+            userText,
             channel,
             log.CorrelationId,
             log.Id,
@@ -171,7 +177,9 @@ public sealed class AgentChatService(
 
         var input = canReuse
             ? userText.Trim()
-            : AgentContextPrompt.BuildUserTurn(recap, ToHistory(recent));
+            : AgentContextPrompt.BuildUserTurn(
+                recap,
+                await ToHistoryAsync(subscriberId, recent, cancellationToken));
 
         var request = new AgentInvocationRequest(
             input,
@@ -212,7 +220,9 @@ public sealed class AgentChatService(
                     cancellationToken)
                 : null;
             var fallback = new AgentInvocationRequest(
-                AgentContextPrompt.BuildUserTurn(recap, ToHistory(recent)),
+                AgentContextPrompt.BuildUserTurn(
+                    recap,
+                    await ToHistoryAsync(subscriberId, recent, cancellationToken)),
                 FoundryAgentName: foundryAgentName);
             return await InvokeAndPersistAsync(
                 subscriberId,
@@ -253,7 +263,8 @@ public sealed class AgentChatService(
         IReadOnlyList<Message> older,
         CancellationToken cancellationToken)
     {
-        var recapPrompt = AgentContextPrompt.BuildRecapRequest(ToHistory(older));
+        var recapPrompt = AgentContextPrompt.BuildRecapRequest(
+            await ToHistoryAsync(subscriberId, older, cancellationToken));
         var logId = await chatStore.LogAgentAttemptAsync(
             new AgentRequestLogInsert(
                 subscriberId,
@@ -418,7 +429,10 @@ public sealed class AgentChatService(
         && (text.Contains("content_filter", StringComparison.OrdinalIgnoreCase)
             || text.Contains("content filter", StringComparison.OrdinalIgnoreCase));
 
-    private static List<AgentHistoryLine> ToHistory(IReadOnlyList<Message> messages)
+    private async Task<List<AgentHistoryLine>> ToHistoryAsync(
+        Guid subscriberId,
+        IReadOnlyList<Message> messages,
+        CancellationToken cancellationToken)
     {
         var lines = new List<AgentHistoryLine>(messages.Count);
         foreach (var message in messages)
@@ -426,9 +440,34 @@ public sealed class AgentChatService(
             var role = string.Equals(message.Direction, nameof(MessageDirection.Outbound), StringComparison.Ordinal)
                 ? AgentContextPrompt.AgentRole
                 : AgentContextPrompt.SubscriberRole;
-            lines.Add(new AgentHistoryLine(role, message.Body));
+            var body = await UnprotectForSubscriberAsync(subscriberId, message.Body, cancellationToken) ?? message.Body;
+            lines.Add(new AgentHistoryLine(role, body));
         }
 
         return lines;
+    }
+
+    private async Task<string?> UnprotectForSubscriberAsync(
+        Guid subscriberId,
+        string? stored,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(stored) || !messageProtector.IsProtected(stored))
+        {
+            return stored;
+        }
+
+        var key = await messageKeys.GetKeyAsync(subscriberId, cancellationToken);
+        if (key is null)
+        {
+            logger.LogWarning(
+                "Protected message text without a subscriber key. SubscriberId={SubscriberId}",
+                subscriberId);
+            return null;
+        }
+
+        return messageProtector.TryUnprotect(key, stored, out var plaintext)
+            ? plaintext
+            : null;
     }
 }

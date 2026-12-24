@@ -11,6 +11,8 @@ public sealed class SmsInboundProcessor(
     ISqlConnectionFactory sqlConnectionFactory,
     ISubscriberRepository subscribers,
     IChatStore chatStore,
+    IMessageProtector messageProtector,
+    ISubscriberMessageKeyProvider messageKeys,
     AgentChatService agentChat,
     ISmsSender smsSender,
     IOptions<TwilioOptions> twilioOptions,
@@ -110,13 +112,27 @@ public sealed class SmsInboundProcessor(
             return (StatusCodes.Status200OK, new SmsInboundResult(true, Duplicate: true, InboundPersisted: true));
         }
 
+        var inboundBody = inbound.Message.Body;
+        if (messageProtector.IsProtected(inboundBody))
+        {
+            var key = await messageKeys.GetKeyAsync(subscriber.Id, cancellationToken);
+            if (key is null
+                || !messageProtector.TryUnprotect(key, inboundBody, out inboundBody))
+            {
+                logger.LogWarning(
+                    "Could not decrypt inbound SMS transcript for agent. SubscriberId={SubscriberId}",
+                    subscriber.Id);
+                inboundBody = "";
+            }
+        }
+
         AgentChatTurnResult agentResult;
         try
         {
             agentResult = await agentChat.GenerateAcceptedReplyAsync(
                 subscriber.Id,
                 chatAgentId,
-                inbound.Message.Body,
+                inboundBody,
                 MessageChannel.Sms,
                 correlationId,
                 cancellationToken);

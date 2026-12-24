@@ -191,6 +191,8 @@ public class AgentChatServiceTests
             return new AgentChatService(
                 fakeStore,
                 fakeStore.Logs,
+                new MessageProtector(),
+                new NoOpMessageKeyProvider(),
                 agent,
                 new FakeChatAgentRepository(),
                 NullLogger<AgentChatService>.Instance);
@@ -200,9 +202,74 @@ public class AgentChatServiceTests
         return new AgentChatService(
             store,
             logs,
+            new MessageProtector(),
+            new NoOpMessageKeyProvider(),
             agent,
             new FakeChatAgentRepository(),
             NullLogger<AgentChatService>.Instance);
+    }
+
+    private sealed class NoOpMessageKeyProvider : ISubscriberMessageKeyProvider
+    {
+        public Task<byte[]?> GetKeyAsync(Guid subscriberId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<byte[]?>(null);
+    }
+
+    [Fact]
+    public async Task GenerateAcceptedReply_decrypts_protected_history_for_foundry()
+    {
+        var subscriberId = Guid.NewGuid();
+        var keyBase64 = MessageProtectionKeyGenerator.CreateBase64();
+        var key = MessageProtectionKeyGenerator.TryParseBase64(keyBase64)!;
+        var protector = new MessageProtector();
+        var store = new FakeChatStore();
+        store.Conversation = new Conversation
+        {
+            Id = Guid.NewGuid(),
+            SubscriberId = subscriberId,
+            ChatAgentId = TestAgentId,
+        };
+        store.Messages.Add(new Message
+        {
+            ConversationId = store.Conversation.Id,
+            Direction = nameof(MessageDirection.Inbound),
+            Body = protector.Protect(key, "Hi"),
+            CreatedAt = DateTime.UtcNow,
+        });
+
+        string? capturedInput = null;
+        var agent = new FakeAgentClient
+        {
+            OnInvoke = request =>
+            {
+                capturedInput = request.InputText;
+                return new AgentInvocationResult("c1", "r1", "Completed", "Hello there", "raw");
+            },
+        };
+
+        var service = new AgentChatService(
+            store,
+            store.Logs,
+            protector,
+            new FixedMessageKeyProvider(key),
+            agent,
+            new FakeChatAgentRepository(),
+            NullLogger<AgentChatService>.Instance);
+
+        await service.GenerateAcceptedReplyAsync(
+            subscriberId,
+            TestAgentId,
+            "Hi",
+            MessageChannel.Web,
+            Guid.NewGuid());
+
+        Assert.Contains("Subscriber: Hi", capturedInput, StringComparison.Ordinal);
+    }
+
+    private sealed class FixedMessageKeyProvider(byte[] key) : ISubscriberMessageKeyProvider
+    {
+        public Task<byte[]?> GetKeyAsync(Guid subscriberId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<byte[]?>(key);
     }
 
     private sealed class FakeChatAgentRepository : IChatAgentRepository

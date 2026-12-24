@@ -12,4 +12,6 @@ public interface ISubscriberRepository
         Guid subscriberId,
         string chatAgentId,
         CancellationToken cancellationToken = default);
+
+    Task<string?> EnsureMessageProtectionKeyAsync(Guid subscriberId, CancellationToken cancellationToken = default);
 }

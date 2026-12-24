@@ -3,17 +3,49 @@ namespace Maroon1.Persistence;
 public sealed class ChatStore(
     IConversationRepository conversations,
     IMessageRepository messages,
-    IAgentRequestLogRepository agentRequestLogs) : IChatStore
+    IAgentRequestLogRepository agentRequestLogs,
+    IMessageProtector messageProtector,
+    ISubscriberMessageKeyProvider messageKeys) : IChatStore
 {
-    public Task<Guid> LogAgentAttemptAsync(
+    public async Task<Guid> LogAgentAttemptAsync(
         AgentRequestLogInsert log,
-        CancellationToken cancellationToken = default) =>
-        agentRequestLogs.InsertAsync(log, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        if (log.SubscriberId is { } subscriberId)
+        {
+            var key = await messageKeys.GetKeyAsync(subscriberId, cancellationToken);
+            if (key is not null)
+            {
+                log = log with
+                {
+                    RequestBody = ProtectOptional(key, log.RequestBody),
+                    ResponseBody = ProtectOptional(key, log.ResponseBody),
+                };
+            }
+        }
 
-    public Task CompleteAgentAttemptAsync(
+        return await agentRequestLogs.InsertAsync(log, cancellationToken);
+    }
+
+    public async Task CompleteAgentAttemptAsync(
         AgentRequestLogComplete complete,
-        CancellationToken cancellationToken = default) =>
-        agentRequestLogs.CompleteAsync(complete, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var log = await agentRequestLogs.GetByIdAsync(complete.Id, cancellationToken);
+        if (log?.SubscriberId is { } subscriberId)
+        {
+            var key = await messageKeys.GetKeyAsync(subscriberId, cancellationToken);
+            if (key is not null)
+            {
+                complete = complete with
+                {
+                    ResponseBody = ProtectOptional(key, complete.ResponseBody),
+                };
+            }
+        }
+
+        await agentRequestLogs.CompleteAsync(complete, cancellationToken);
+    }
 
     public Task<Conversation?> GetActiveConversationAsync(
         Guid subscriberId,
@@ -47,6 +79,13 @@ public sealed class ChatStore(
             }
         }
 
+        var bodyToStore = message.Body.Trim();
+        var key = await messageKeys.GetKeyAsync(message.SubscriberId, cancellationToken);
+        if (key is not null)
+        {
+            bodyToStore = messageProtector.Protect(key, bodyToStore);
+        }
+
         var createdConversation = false;
         var conversationRow = await conversations.GetBySubscriberAndChatAgentIdAsync(
             message.SubscriberId,
@@ -75,7 +114,7 @@ public sealed class ChatStore(
             ConversationId = conversationRow.Id,
             Direction = message.Direction.ToString(),
             Channel = message.Channel.ToString(),
-            Body = message.Body.Trim(),
+            Body = bodyToStore,
             TwilioMessageSid = string.IsNullOrWhiteSpace(message.TwilioMessageSid) ? null : message.TwilioMessageSid,
             AgentRequestLogId = message.AgentRequestLogId,
             CreatedAt = createdAt,
@@ -133,4 +172,7 @@ public sealed class ChatStore(
         var recent = await messages.ListRecentByConversationAsync(conversationId, take, cancellationToken);
         return recent.Reverse().ToList();
     }
+
+    private string? ProtectOptional(byte[] key, string? text) =>
+        string.IsNullOrEmpty(text) ? text : messageProtector.Protect(key, text);
 }

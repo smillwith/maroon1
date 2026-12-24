@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.SqlClient;
 
@@ -5,15 +6,19 @@ namespace Maroon1.Persistence;
 
 public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory) : ISubscriberRepository
 {
-    private const string GetByPhoneSql = """
-        SELECT
-            Id,
-            PhoneNumber,
-            PasswordHash,
-            DisplayName,
-            IsActive,
-            CreatedAt,
-            LastChatAgentId
+    private const string SubscriberColumns = """
+        Id,
+        PhoneNumber,
+        PasswordHash,
+        DisplayName,
+        IsActive,
+        CreatedAt,
+        LastChatAgentId,
+        MessageProtectionKey
+        """;
+
+    private const string GetByPhoneSql = $"""
+        SELECT {SubscriberColumns}
         FROM dbo.Subscribers
         WHERE PhoneNumber = @PhoneNumber;
         """;
@@ -24,14 +29,16 @@ public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory
             PasswordHash,
             DisplayName,
             IsActive,
-            CreatedAt)
+            CreatedAt,
+            MessageProtectionKey)
         OUTPUT INSERTED.Id
         VALUES (
             @PhoneNumber,
             @PasswordHash,
             @DisplayName,
             @IsActive,
-            @CreatedAt);
+            @CreatedAt,
+            @MessageProtectionKey);
         """;
 
     public async Task<Subscriber?> GetByPhoneAsync(string phoneNumber, CancellationToken cancellationToken = default)
@@ -53,15 +60,8 @@ public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory
         await connection.OpenAsync(cancellationToken);
 
         var command = new CommandDefinition(
-            """
-            SELECT
-                Id,
-                PhoneNumber,
-                PasswordHash,
-                DisplayName,
-                IsActive,
-                CreatedAt,
-                LastChatAgentId
+            $"""
+            SELECT {SubscriberColumns}
             FROM dbo.Subscribers
             WHERE Id = @Id;
             """,
@@ -87,6 +87,7 @@ public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory
                 CreatedAt = subscriber.CreatedAt == default
                     ? DateTime.UtcNow
                     : subscriber.CreatedAt,
+                subscriber.MessageProtectionKey,
             },
             cancellationToken: cancellationToken);
 
@@ -118,5 +119,68 @@ public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory
             cancellationToken: cancellationToken);
 
         await connection.ExecuteAsync(command);
+    }
+
+    public async Task<string?> EnsureMessageProtectionKeyAsync(
+        Guid subscriberId,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await GetByIdAsync(subscriberId, cancellationToken);
+        if (existing is null)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(existing.MessageProtectionKey))
+        {
+            return existing.MessageProtectionKey;
+        }
+
+        var key = MessageProtectionKeyGenerator.CreateBase64();
+        await using var connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        var command = new CommandDefinition(
+            """
+            UPDATE dbo.Subscribers
+            SET MessageProtectionKey = @MessageProtectionKey
+            WHERE Id = @SubscriberId
+              AND MessageProtectionKey IS NULL;
+            """,
+            new { SubscriberId = subscriberId, MessageProtectionKey = key },
+            cancellationToken: cancellationToken);
+
+        await connection.ExecuteAsync(command);
+        var refreshed = await GetByIdAsync(subscriberId, cancellationToken);
+        return refreshed?.MessageProtectionKey ?? key;
+    }
+}
+
+public static class MessageProtectionKeyGenerator
+{
+    public const int KeyLengthBytes = 32;
+
+    public static string CreateBase64()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(KeyLengthBytes);
+        return Convert.ToBase64String(bytes);
+    }
+
+    public static byte[]? TryParseBase64(string? base64)
+    {
+        if (string.IsNullOrWhiteSpace(base64))
+        {
+            return null;
+        }
+
+        try
+        {
+            var bytes = Convert.FromBase64String(base64);
+            return bytes.Length == KeyLengthBytes ? bytes : null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 }

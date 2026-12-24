@@ -44,6 +44,7 @@ public class AuthFunction(
             CreatedAt = DateTime.UtcNow,
         };
         subscriber.PasswordHash = _passwordHasher.HashPassword(subscriber, password);
+        subscriber.MessageProtectionKey = MessageProtectionKeyGenerator.CreateBase64();
 
         try
         {
@@ -65,6 +66,7 @@ public class AuthFunction(
             SubscriberId = subscriber.Id,
             Token = token,
             LastChatAgentId = subscriber.LastChatAgentId,
+            MessageProtectionKey = subscriber.MessageProtectionKey,
         })
         {
             StatusCode = StatusCodes.Status201Created,
@@ -100,13 +102,54 @@ public class AuthFunction(
             return Unauthorized();
         }
 
+        var messageKey = await subscribers.EnsureMessageProtectionKeyAsync(subscriber.Id, cancellationToken);
         var token = jwtTokenService.CreateToken(subscriber);
         return new OkObjectResult(new AuthTokenResponse
         {
             SubscriberId = subscriber.Id,
             Token = token,
             LastChatAgentId = subscriber.LastChatAgentId,
+            MessageProtectionKey = messageKey,
         });
+    }
+
+    [Function("AuthMessageKey")]
+    public async Task<IActionResult> GetMessageKey(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "auth/message-key")] HttpRequest req,
+        CancellationToken cancellationToken)
+    {
+        var gate = Gate();
+        if (gate is not null)
+        {
+            return gate;
+        }
+
+        var header = req.Headers.Authorization.ToString();
+        if (!jwtTokenService.TryReadSubscriberId(header, out var subscriberId))
+        {
+            return Unauthorized();
+        }
+
+        var subscriber = await subscribers.GetByIdAsync(subscriberId, cancellationToken);
+        if (subscriber is null || !subscriber.IsActive)
+        {
+            return Unauthorized();
+        }
+
+        var messageKey = await subscribers.EnsureMessageProtectionKeyAsync(subscriberId, cancellationToken);
+        if (string.IsNullOrWhiteSpace(messageKey))
+        {
+            return new ObjectResult(new AuthErrorResponse
+            {
+                Error = "message_key_unavailable",
+                Message = "Message protection key could not be loaded.",
+            })
+            {
+                StatusCode = StatusCodes.Status503ServiceUnavailable,
+            };
+        }
+
+        return new OkObjectResult(new AuthMessageKeyResponse { MessageProtectionKey = messageKey });
     }
 
     private IActionResult? Gate()

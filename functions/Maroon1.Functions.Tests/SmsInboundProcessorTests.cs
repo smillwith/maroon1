@@ -129,9 +129,12 @@ public class SmsInboundProcessorTests
     subscribers ??= new FakeSubscribers();
     agent ??= new ThrowingAgent();
     sender ??= new RecordingSmsSender();
+    var protector = new MessageProtector();
     var chatService = new AgentChatService(
       store,
       new StubAgentRequestLogRepository(),
+      protector,
+      new SubscriberMessageKeyProvider(subscribers),
       agent,
       new StubChatAgentRepository(),
       NullLogger<AgentChatService>.Instance);
@@ -139,6 +142,8 @@ public class SmsInboundProcessorTests
       new ToggleSqlFactory(sqlConfigured),
       subscribers,
       store,
+      protector,
+      new SubscriberMessageKeyProvider(subscribers),
       chatService,
       sender,
       Options.Create(twilio),
@@ -187,6 +192,9 @@ public class SmsInboundProcessorTests
       string chatAgentId,
       CancellationToken cancellationToken = default) =>
       Task.CompletedTask;
+
+    public Task<string?> EnsureMessageProtectionKeyAsync(Guid subscriberId, CancellationToken cancellationToken = default) =>
+      Task.FromResult<string?>(null);
   }
 
   private sealed class RecordingSmsSender : ISmsSender

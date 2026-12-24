@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgentTestData, AgentTestErrors, AgentTestResponses, ListChatAgentsData, ListChatAgentsErrors, ListChatAgentsResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, SendChatMessageData, SendChatMessageErrors, SendChatMessageResponses, SetActiveChatAgentData, SetActiveChatAgentErrors, SetActiveChatAgentResponses, WebhookData, WebhookResponses } from './types.gen';
+import type { AgentTestData, AgentTestErrors, AgentTestResponses, GetAuthMessageKeyData, GetAuthMessageKeyErrors, GetAuthMessageKeyResponses, ListChatAgentsData, ListChatAgentsErrors, ListChatAgentsResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, SendChatMessageData, SendChatMessageErrors, SendChatMessageResponses, SetActiveChatAgentData, SetActiveChatAgentErrors, SetActiveChatAgentResponses, WebhookData, WebhookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -40,6 +40,17 @@ export const login = <ThrowOnError extends boolean = false>(options: Options<Log
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Message protection key
+ *
+ * Returns the Subscriber message obfuscation key for client-side decryption (JWT required).
+ */
+export const getAuthMessageKey = <ThrowOnError extends boolean = false>(options?: Options<GetAuthMessageKeyData, ThrowOnError>): RequestResult<GetAuthMessageKeyResponses, GetAuthMessageKeyErrors, ThrowOnError> => (options?.client ?? client).get<GetAuthMessageKeyResponses, GetAuthMessageKeyErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/message-key',
+    ...options
 });
 
 /**

@@ -110,6 +110,41 @@
         }
       }
     },
+    "/api/auth/message-key": {
+      "get": {
+        "operationId": "getAuthMessageKey",
+        "tags": ["auth"],
+        "summary": "Message protection key",
+        "description": "Returns the Subscriber message obfuscation key for client-side decryption (JWT required).",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Key for localStorage",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthMessageKeyResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "SQL, JWT, or key not configured",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/webhook": {
       "post": {
         "operationId": "webhook",
@@ -355,7 +390,19 @@
         "properties": {
           "subscriberId": { "type": "string", "format": "uuid" },
           "token": { "type": "string" },
-          "lastChatAgentId": { "type": "string", "nullable": true }
+          "lastChatAgentId": { "type": "string", "nullable": true },
+          "messageProtectionKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Base64 AES-256 key; store in localStorage to decrypt chat message bodies."
+          }
+        }
+      },
+      "AuthMessageKeyResponse": {
+        "type": "object",
+        "required": ["messageProtectionKey"],
+        "properties": {
+          "messageProtectionKey": { "type": "string" }
         }
       },
       "AuthErrorResponse": {
