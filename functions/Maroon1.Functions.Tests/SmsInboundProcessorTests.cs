@@ -131,6 +131,7 @@ public class SmsInboundProcessorTests
     sender ??= new RecordingSmsSender();
     var chatService = new AgentChatService(
       store,
+      new StubAgentRequestLogRepository(),
       agent,
       new StubChatAgentRepository(),
       NullLogger<AgentChatService>.Instance);

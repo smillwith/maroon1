@@ -6,6 +6,7 @@ namespace Maroon1.Functions.Chat;
 
 public sealed class AgentChatService(
     IChatStore chatStore,
+    IAgentRequestLogRepository agentRequestLogs,
     IAgentConversationClient agentClient,
     IChatAgentRepository chatAgents,
     ILogger<AgentChatService> logger)
@@ -19,7 +20,98 @@ public sealed class AgentChatService(
         string userText,
         MessageChannel channel,
         Guid correlationId,
+        CancellationToken cancellationToken = default) =>
+        await GenerateAcceptedReplyCoreAsync(
+            subscriberId,
+            chatAgentId,
+            userText,
+            channel,
+            correlationId,
+            existingLogId: null,
+            cancellationToken);
+
+    public async Task<Guid> CreatePendingWebTurnAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        string userText,
+        Guid correlationId,
         CancellationToken cancellationToken = default)
+    {
+        _ = await ResolveChatAgentAsync(chatAgentId, cancellationToken);
+        var conversation = await chatStore.GetActiveConversationAsync(subscriberId, chatAgentId, cancellationToken);
+        return await chatStore.LogAgentAttemptAsync(
+            new AgentRequestLogInsert(
+                subscriberId,
+                conversation?.Id,
+                chatAgentId,
+                MessageChannel.Web,
+                correlationId,
+                AgentRequestStatus.Pending,
+                userText.Trim()),
+            cancellationToken);
+    }
+
+    public async Task<AgentChatTurnResult> ProcessPendingTurnAsync(
+        Guid agentRequestLogId,
+        CancellationToken cancellationToken = default)
+    {
+        var log = await agentRequestLogs.GetByIdAsync(agentRequestLogId, cancellationToken);
+        if (log is null)
+        {
+            logger.LogWarning("Agent turn log {AgentRequestLogId} was not found; skipping.", agentRequestLogId);
+            return new AgentChatTurnResult(AgentRequestStatus.Error, null, agentRequestLogId, null, null);
+        }
+
+        if (log.CompletedAt is not null)
+        {
+            return new AgentChatTurnResult(
+                log.Status,
+                null,
+                log.Id,
+                log.FoundryConversationId,
+                log.FoundryResponseId);
+        }
+
+        if (log.SubscriberId is not { } subscriberId
+            || string.IsNullOrWhiteSpace(log.ChatAgentId)
+            || string.IsNullOrWhiteSpace(log.RequestBody))
+        {
+            await chatStore.CompleteAgentAttemptAsync(
+                new AgentRequestLogComplete(
+                    log.Id,
+                    AgentRequestStatus.Error,
+                    ResponseBody: null,
+                    Error: "invalid_turn_log",
+                    FoundryConversationId: null,
+                    FoundryResponseId: null,
+                    DateTime.UtcNow),
+                cancellationToken);
+            return new AgentChatTurnResult(AgentRequestStatus.Error, null, log.Id, null, null);
+        }
+
+        if (!Enum.TryParse<MessageChannel>(log.Channel, ignoreCase: false, out var channel))
+        {
+            channel = MessageChannel.Web;
+        }
+
+        return await GenerateAcceptedReplyCoreAsync(
+            subscriberId,
+            log.ChatAgentId,
+            log.RequestBody,
+            channel,
+            log.CorrelationId,
+            log.Id,
+            cancellationToken);
+    }
+
+    private async Task<AgentChatTurnResult> GenerateAcceptedReplyCoreAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        string userText,
+        MessageChannel channel,
+        Guid correlationId,
+        Guid? existingLogId,
+        CancellationToken cancellationToken)
     {
         var chatAgent = await ResolveChatAgentAsync(chatAgentId, cancellationToken);
 
@@ -30,7 +122,21 @@ public sealed class AgentChatService(
                 subscriberId,
                 chatAgentId,
                 correlationId);
-            return new AgentChatTurnResult(AgentRequestStatus.Error, null, null, null, null);
+            if (existingLogId is { } openLogId)
+            {
+                await chatStore.CompleteAgentAttemptAsync(
+                    new AgentRequestLogComplete(
+                        openLogId,
+                        AgentRequestStatus.Error,
+                        ResponseBody: null,
+                        Error: "agent_not_configured",
+                        FoundryConversationId: null,
+                        FoundryResponseId: null,
+                        DateTime.UtcNow),
+                    cancellationToken);
+            }
+
+            return new AgentChatTurnResult(AgentRequestStatus.Error, null, existingLogId, null, null);
         }
 
         var foundryAgentName = chatAgent.FoundryAgentName;
@@ -83,6 +189,7 @@ public sealed class AgentChatService(
                 channel,
                 correlationId,
                 request,
+                existingLogId,
                 cancellationToken);
         }
         catch (Exception ex) when (canReuse)
@@ -115,6 +222,7 @@ public sealed class AgentChatService(
                 channel,
                 correlationId,
                 fallback,
+                existingLogId: null,
                 cancellationToken);
         }
     }
@@ -201,18 +309,20 @@ public sealed class AgentChatService(
         MessageChannel channel,
         Guid correlationId,
         AgentInvocationRequest request,
+        Guid? existingLogId,
         CancellationToken cancellationToken)
     {
-        var logId = await chatStore.LogAgentAttemptAsync(
-            new AgentRequestLogInsert(
-                subscriberId,
-                conversationId,
-                chatAgentId,
-                channel,
-                correlationId,
-                AgentRequestStatus.Pending,
-                request.InputText),
-            cancellationToken);
+        var logId = existingLogId
+            ?? await chatStore.LogAgentAttemptAsync(
+                new AgentRequestLogInsert(
+                    subscriberId,
+                    conversationId,
+                    chatAgentId,
+                    channel,
+                    correlationId,
+                    AgentRequestStatus.Pending,
+                    request.InputText),
+                cancellationToken);
 
         AgentInvocationResult invocation;
         try

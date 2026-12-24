@@ -130,7 +130,7 @@ export const listChatMessagesQueryKey = (options?: Options<ListChatMessagesData>
 /**
  * Latest conversation messages
  *
- * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent.
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent. When an agent reply is still processing, `agentStatus` is `Pending` (poll until it clears or a new agent message appears).
  */
 export const listChatMessagesOptions = (options?: Options<ListChatMessagesData>) => queryOptions<ListChatMessagesResponse, ListChatMessagesError, ListChatMessagesResponse, ReturnType<typeof listChatMessagesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -148,7 +148,7 @@ export const listChatMessagesOptions = (options?: Options<ListChatMessagesData>)
 /**
  * Send a chat message
  *
- * Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.
+ * Persists an accepted Subscriber message (max 1000 characters) and queues an asynchronous Agent reply. The response returns quickly with `agentStatus` `Pending`; the agent message appears after polling GET /api/chat/messages.
  */
 export const sendChatMessageMutation = (options?: Partial<Options<SendChatMessageData>>): UseMutationOptions<SendChatMessageResponse, SendChatMessageError, Options<SendChatMessageData>> => {
     const mutationOptions: UseMutationOptions<SendChatMessageResponse, SendChatMessageError, Options<SendChatMessageData>> = {

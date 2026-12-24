@@ -97,6 +97,7 @@ Configure on **func-maroon1-stg** (portal or CLI) so the deployed worker can rea
 | App Configuration key | `ConnectionStrings:Maroon1` → Key Vault SQL connection string (any label, including unlabeled) |
 | App Configuration keys | `Agent:ProjectEndpoint`, `Agent:AgentName` (replace `TBD`); `Auth:JwtSigningKey` (32+ chars, not `TBD`); `Twilio:AccountSid`, `Twilio:AuthToken`, `Twilio:FromNumber` or `Twilio:MessagingServiceSid`, `Twilio:WebhookBaseUrl` (function HTTPS origin, no path) |
 | Foundry access | Function identity **Azure AI User** on `foundry-chat-staging` (or API key via Key Vault) |
+| Async web agent | `AzureWebJobsStorage` queue endpoint on **stmaroon1staging**; optional `Chat:AgentTurnQueueName` (`chat-agent-turns`, created on first send) |
 | SQL firewall | Allow Azure services; function outbound from Azure qualifies |
 
 ### Verify webhook SQL logging

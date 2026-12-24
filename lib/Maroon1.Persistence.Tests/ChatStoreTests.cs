@@ -183,4 +183,33 @@ public class ChatStoreTests
         Assert.Single(coachMessages);
         Assert.Equal("coach-msg", coachMessages[0].Body);
     }
+
+    [Fact]
+    public async Task GetLatestOpenForSubscriberAgent_returns_newest_pending_log()
+    {
+        var subscriberId = Guid.NewGuid();
+        await _agentLogs.InsertAsync(new AgentRequestLogInsert(
+            subscriberId,
+            null,
+            ChatAgentIds.Default,
+            MessageChannel.Web,
+            Guid.NewGuid(),
+            AgentRequestStatus.Pending,
+            "older"));
+        await Task.Delay(5);
+        var newerId = await _agentLogs.InsertAsync(new AgentRequestLogInsert(
+            subscriberId,
+            null,
+            ChatAgentIds.Default,
+            MessageChannel.Web,
+            Guid.NewGuid(),
+            AgentRequestStatus.Pending,
+            "newer"));
+
+        var open = await _agentLogs.GetLatestOpenForSubscriberAgentAsync(subscriberId, ChatAgentIds.Default);
+
+        Assert.NotNull(open);
+        Assert.Equal(newerId, open.Id);
+        Assert.Equal("newer", open.RequestBody);
+    }
 }

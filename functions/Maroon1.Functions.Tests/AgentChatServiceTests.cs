@@ -109,6 +109,49 @@ public class AgentChatServiceTests
     }
 
     [Fact]
+    public async Task ProcessPendingTurnAsync_reuses_existing_log_and_is_idempotent_when_complete()
+    {
+        var subscriberId = Guid.NewGuid();
+        var store = new FakeChatStore();
+        store.Conversation = new Conversation
+        {
+            Id = Guid.NewGuid(),
+            SubscriberId = subscriberId,
+            ChatAgentId = TestAgentId,
+        };
+        store.Messages.Add(new Message
+        {
+            ConversationId = store.Conversation.Id,
+            Direction = nameof(MessageDirection.Inbound),
+            Body = "Hi",
+            CreatedAt = DateTime.UtcNow,
+        });
+
+        var invokeCount = 0;
+        var agent = new FakeAgentClient
+        {
+            OnInvoke = _ =>
+            {
+                invokeCount++;
+                return new AgentInvocationResult("c1", "r1", "Completed", "Hello there", "raw");
+            },
+        };
+
+        var service = CreateService(store, agent);
+        var correlationId = Guid.NewGuid();
+        var logId = await service.CreatePendingWebTurnAsync(subscriberId, TestAgentId, "Hi", correlationId);
+
+        var first = await service.ProcessPendingTurnAsync(logId);
+        Assert.Equal(AgentRequestStatus.Accepted, first.Status);
+        Assert.Equal(1, invokeCount);
+        Assert.Contains(store.Messages, m => m.Direction == nameof(MessageDirection.Outbound));
+
+        var second = await service.ProcessPendingTurnAsync(logId);
+        Assert.Equal(AgentRequestStatus.Accepted, second.Status);
+        Assert.Equal(1, invokeCount);
+    }
+
+    [Fact]
     public async Task Blocked_response_is_logged_and_not_appended_to_messages()
     {
         var subscriberId = Guid.NewGuid();
@@ -141,8 +184,26 @@ public class AgentChatServiceTests
         Assert.Equal("content_filter", store.Completed.Single().ResponseBody);
     }
 
-    private static AgentChatService CreateService(IChatStore store, IAgentConversationClient agent) =>
-        new(store, agent, new FakeChatAgentRepository(), NullLogger<AgentChatService>.Instance);
+    private static AgentChatService CreateService(IChatStore store, IAgentConversationClient agent)
+    {
+        if (store is FakeChatStore fakeStore)
+        {
+            return new AgentChatService(
+                fakeStore,
+                fakeStore.Logs,
+                agent,
+                new FakeChatAgentRepository(),
+                NullLogger<AgentChatService>.Instance);
+        }
+
+        var logs = new StubAgentRequestLogRepository();
+        return new AgentChatService(
+            store,
+            logs,
+            agent,
+            new FakeChatAgentRepository(),
+            NullLogger<AgentChatService>.Instance);
+    }
 
     private sealed class FakeChatAgentRepository : IChatAgentRepository
     {
@@ -179,6 +240,10 @@ public class AgentChatServiceTests
 
     private sealed class FakeChatStore : IChatStore
     {
+        public FakeChatStore() => Logs = new StubAgentRequestLogRepository();
+
+        public StubAgentRequestLogRepository Logs { get; }
+
         public Conversation? Conversation { get; set; }
 
         public List<Message> Messages { get; } = [];
@@ -190,7 +255,7 @@ public class AgentChatServiceTests
         public Task CompleteAgentAttemptAsync(AgentRequestLogComplete complete, CancellationToken cancellationToken = default)
         {
             Completed.Add(complete);
-            return Task.CompletedTask;
+            return Logs.CompleteAsync(complete, cancellationToken);
         }
 
         public Task<Conversation?> GetActiveConversationAsync(
@@ -215,10 +280,10 @@ public class AgentChatServiceTests
             CancellationToken cancellationToken = default) =>
             ListRecentMessagesAsync(Guid.Empty, "", take, cancellationToken);
 
-        public Task<Guid> LogAgentAttemptAsync(AgentRequestLogInsert log, CancellationToken cancellationToken = default)
+        public async Task<Guid> LogAgentAttemptAsync(AgentRequestLogInsert log, CancellationToken cancellationToken = default)
         {
             LoggedRequests.Add(log.RequestBody ?? "");
-            return Task.FromResult(Guid.NewGuid());
+            return await Logs.InsertAsync(log, cancellationToken);
         }
 
         public Task<AppendAcceptedMessageResult?> TryAppendAcceptedMessageAsync(

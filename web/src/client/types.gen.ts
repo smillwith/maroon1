@@ -63,6 +63,9 @@ export type ChatMessage = {
 
 export type ChatMessagesResponse = {
     messages: Array<ChatMessage>;
+    /**
+     * In-flight or last agent turn status for web chat (e.g. Pending while the agent is replying).
+     */
     agentStatus?: string | null;
     chatAgentId?: string | null;
 };

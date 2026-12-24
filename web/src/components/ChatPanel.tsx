@@ -31,6 +31,8 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
   const messagesQuery = useQuery({
     ...listOptions,
     refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data?.agentStatus === 'Pending' ? 2000 : false,
   })
 
   const sendMutation = useMutation({
@@ -41,17 +43,19 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
         updateLastChatAgentId(data.chatAgentId)
       }
       setDraft('')
-      if (data.agentStatus && data.agentStatus !== 'Accepted') {
-        setNotice(
-          data.agentStatus === 'Blocked'
-            ? 'The agent could not reply to that message.'
-            : 'The agent did not return a reply. Try again in a moment.',
-        )
-      } else {
-        setNotice(null)
-      }
+      setNotice(agentFailureNotice(data.agentStatus))
     },
   })
+
+  const agentStatus = messagesQuery.data?.agentStatus
+  const isAgentTyping = agentStatus === 'Pending'
+
+  useEffect(() => {
+    if (!agentStatus || agentStatus === 'Pending') {
+      return
+    }
+    setNotice(agentFailureNotice(agentStatus))
+  }, [agentStatus])
 
   const messages = messagesQuery.data?.messages ?? []
   const agentError = isAgentRoutingError(messagesQuery.error) || isAgentRoutingError(sendMutation.error)
@@ -106,6 +110,9 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
         {messages.map((message) => (
           <ChatBubble key={message.id} message={message} agentAvatarUrl={avatarUrl} agentLabel={title} />
         ))}
+        {isAgentTyping ? (
+          <AgentTypingIndicator avatarUrl={avatarUrl} agentLabel={title} />
+        ) : null}
       </div>
       {notice ? <p className="text-sm text-zinc-600">{notice}</p> : null}
       {sendMutation.isError && !agentError ? (
@@ -131,6 +138,31 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
           </Button>
         </div>
       </form>
+    </div>
+  )
+}
+
+function agentFailureNotice(agentStatus: string | null | undefined): string | null {
+  if (!agentStatus || agentStatus === 'Accepted' || agentStatus === 'Pending') {
+    return null
+  }
+  if (agentStatus === 'Blocked') {
+    return 'The agent could not reply to that message.'
+  }
+  return 'The agent did not return a reply. Try again in a moment.'
+}
+
+function AgentTypingIndicator({
+  avatarUrl,
+  agentLabel,
+}: {
+  avatarUrl?: string | null
+  agentLabel: string
+}) {
+  return (
+    <div className="flex items-end justify-start gap-2">
+      <AgentAvatar src={avatarUrl} alt={agentLabel} size="sm" className="mb-0.5" />
+      <div className="rounded-2xl bg-maroon/80 px-3 py-2 text-sm text-white">Agent is typing…</div>
     </div>
   )
 }

@@ -216,7 +216,7 @@
         "operationId": "listChatMessages",
         "tags": ["chat"],
         "summary": "Latest conversation messages",
-        "description": "Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent.",
+        "description": "Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent. When an agent reply is still processing, `agentStatus` is `Pending` (poll until it clears or a new agent message appears).",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           {
@@ -258,7 +258,7 @@
         "operationId": "sendChatMessage",
         "tags": ["chat"],
         "summary": "Send a chat message",
-        "description": "Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.",
+        "description": "Persists an accepted Subscriber message (max 1000 characters) and queues an asynchronous Agent reply. The response returns quickly with `agentStatus` `Pending`; the agent message appears after polling GET /api/chat/messages.",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
@@ -434,7 +434,11 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/ChatMessage" }
           },
-          "agentStatus": { "type": "string", "nullable": true },
+          "agentStatus": {
+            "type": "string",
+            "nullable": true,
+            "description": "In-flight or last agent turn status for web chat (e.g. Pending while the agent is replying)."
+          },
           "chatAgentId": { "type": "string", "nullable": true }
         }
       }

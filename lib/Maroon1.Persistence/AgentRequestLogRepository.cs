@@ -4,6 +4,23 @@ namespace Maroon1.Persistence;
 
 public sealed class AgentRequestLogRepository(ISqlConnectionFactory connectionFactory) : IAgentRequestLogRepository
 {
+    private const string SelectColumns = """
+        Id,
+        SubscriberId,
+        ConversationId,
+        ChatAgentId,
+        Channel,
+        CorrelationId,
+        Status,
+        RequestBody,
+        ResponseBody,
+        FoundryConversationId,
+        FoundryResponseId,
+        Error,
+        CreatedAt,
+        CompletedAt
+        """;
+
     public async Task<Guid> InsertAsync(AgentRequestLogInsert log, CancellationToken cancellationToken = default)
     {
         await using var connection = connectionFactory.CreateConnection();
@@ -81,5 +98,45 @@ public sealed class AgentRequestLogRepository(ISqlConnectionFactory connectionFa
             cancellationToken: cancellationToken);
 
         await connection.ExecuteAsync(command);
+    }
+
+    public async Task<AgentRequestLog?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await using var connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        var command = new CommandDefinition(
+            $"""
+            SELECT {SelectColumns}
+            FROM dbo.AgentRequestLogs
+            WHERE Id = @Id;
+            """,
+            new { Id = id },
+            cancellationToken: cancellationToken);
+
+        return await connection.QuerySingleOrDefaultAsync<AgentRequestLog>(command);
+    }
+
+    public async Task<AgentRequestLog?> GetLatestOpenForSubscriberAgentAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        var command = new CommandDefinition(
+            $"""
+            SELECT TOP (1) {SelectColumns}
+            FROM dbo.AgentRequestLogs
+            WHERE SubscriberId = @SubscriberId
+              AND ChatAgentId = @ChatAgentId
+              AND CompletedAt IS NULL
+            ORDER BY CreatedAt DESC;
+            """,
+            new { SubscriberId = subscriberId, ChatAgentId = chatAgentId },
+            cancellationToken: cancellationToken);
+
+        return await connection.QuerySingleOrDefaultAsync<AgentRequestLog>(command);
     }
 }
