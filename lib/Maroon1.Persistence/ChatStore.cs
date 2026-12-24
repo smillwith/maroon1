@@ -17,8 +17,9 @@ public sealed class ChatStore(
 
     public Task<Conversation?> GetActiveConversationAsync(
         Guid subscriberId,
+        string chatAgentId,
         CancellationToken cancellationToken = default) =>
-        conversations.GetBySubscriberIdAsync(subscriberId, cancellationToken);
+        conversations.GetBySubscriberAndChatAgentIdAsync(subscriberId, chatAgentId, cancellationToken);
 
     public async Task<AppendAcceptedMessageResult?> TryAppendAcceptedMessageAsync(
         AcceptedMessageInsert message,
@@ -27,6 +28,11 @@ public sealed class ChatStore(
         if (string.IsNullOrWhiteSpace(message.Body))
         {
             return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(message.ChatAgentId))
+        {
+            throw new ArgumentException("Chat agent id is required.", nameof(message));
         }
 
         if (!string.IsNullOrWhiteSpace(message.TwilioMessageSid))
@@ -42,7 +48,10 @@ public sealed class ChatStore(
         }
 
         var createdConversation = false;
-        var conversationRow = await conversations.GetBySubscriberIdAsync(message.SubscriberId, cancellationToken);
+        var conversationRow = await conversations.GetBySubscriberAndChatAgentIdAsync(
+            message.SubscriberId,
+            message.ChatAgentId,
+            cancellationToken);
         if (conversationRow is null)
         {
             var now = DateTime.UtcNow;
@@ -50,6 +59,7 @@ public sealed class ChatStore(
                 new Conversation
                 {
                     SubscriberId = message.SubscriberId,
+                    ChatAgentId = message.ChatAgentId,
                     StartedAt = now,
                     LastMessageAt = now,
                 },
@@ -102,10 +112,11 @@ public sealed class ChatStore(
 
     public async Task<IReadOnlyList<Message>> ListRecentMessagesAsync(
         Guid subscriberId,
+        string chatAgentId,
         int take = IChatStore.DefaultRecentMessageTake,
         CancellationToken cancellationToken = default)
     {
-        var conversation = await conversations.GetBySubscriberIdAsync(subscriberId, cancellationToken);
+        var conversation = await conversations.GetBySubscriberAndChatAgentIdAsync(subscriberId, chatAgentId, cancellationToken);
         if (conversation is null)
         {
             return [];

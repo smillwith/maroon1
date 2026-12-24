@@ -2,7 +2,10 @@ namespace Maroon1.Persistence;
 
 public interface IConversationRepository
 {
-    Task<Conversation?> GetBySubscriberIdAsync(Guid subscriberId, CancellationToken cancellationToken = default);
+    Task<Conversation?> GetBySubscriberAndChatAgentIdAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken = default);
 
     Task<Conversation?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 

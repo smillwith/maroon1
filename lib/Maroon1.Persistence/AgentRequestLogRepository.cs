@@ -14,6 +14,7 @@ public sealed class AgentRequestLogRepository(ISqlConnectionFactory connectionFa
             INSERT INTO dbo.AgentRequestLogs (
                 SubscriberId,
                 ConversationId,
+                ChatAgentId,
                 Channel,
                 CorrelationId,
                 Status,
@@ -28,6 +29,7 @@ public sealed class AgentRequestLogRepository(ISqlConnectionFactory connectionFa
             VALUES (
                 @SubscriberId,
                 @ConversationId,
+                @ChatAgentId,
                 @Channel,
                 @CorrelationId,
                 @Status,
@@ -43,6 +45,7 @@ public sealed class AgentRequestLogRepository(ISqlConnectionFactory connectionFa
             {
                 log.SubscriberId,
                 log.ConversationId,
+                log.ChatAgentId,
                 Channel = log.Channel.ToString(),
                 log.CorrelationId,
                 log.Status,

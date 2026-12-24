@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { agentTest, listChatMessages, login, type Options, register, sendChatMessage, webhook } from '../sdk.gen';
-import type { AgentTestData, ListChatMessagesData, ListChatMessagesError, ListChatMessagesResponse, LoginData, LoginError, LoginResponse, RegisterData, RegisterError, RegisterResponse, SendChatMessageData, SendChatMessageError, SendChatMessageResponse, WebhookData } from '../types.gen';
+import { agentTest, listChatAgents, listChatMessages, login, type Options, register, sendChatMessage, setActiveChatAgent, webhook } from '../sdk.gen';
+import type { AgentTestData, ListChatAgentsData, ListChatAgentsError, ListChatAgentsResponse, ListChatMessagesData, ListChatMessagesError, ListChatMessagesResponse, LoginData, LoginError, LoginResponse, RegisterData, RegisterError, RegisterResponse, SendChatMessageData, SendChatMessageError, SendChatMessageResponse, SetActiveChatAgentData, SetActiveChatAgentError, SetActiveChatAgentResponse, WebhookData } from '../types.gen';
 
 /**
  * Register a Subscriber
@@ -90,12 +90,47 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     return [params];
 };
 
+export const listChatAgentsQueryKey = (options?: Options<ListChatAgentsData>) => createQueryKey('listChatAgents', options);
+
+/**
+ * List selectable chat agents
+ */
+export const listChatAgentsOptions = (options?: Options<ListChatAgentsData>) => queryOptions<ListChatAgentsResponse, ListChatAgentsError, ListChatAgentsResponse, ReturnType<typeof listChatAgentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listChatAgents({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listChatAgentsQueryKey(options)
+});
+
+/**
+ * Set the Subscriber last selected chat agent
+ */
+export const setActiveChatAgentMutation = (options?: Partial<Options<SetActiveChatAgentData>>): UseMutationOptions<SetActiveChatAgentResponse, SetActiveChatAgentError, Options<SetActiveChatAgentData>> => {
+    const mutationOptions: UseMutationOptions<SetActiveChatAgentResponse, SetActiveChatAgentError, Options<SetActiveChatAgentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await setActiveChatAgent({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const listChatMessagesQueryKey = (options?: Options<ListChatMessagesData>) => createQueryKey('listChatMessages', options);
 
 /**
  * Latest conversation messages
  *
- * Returns the most recent 20 accepted messages for the signed-in Subscriber.
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent.
  */
 export const listChatMessagesOptions = (options?: Options<ListChatMessagesData>) => queryOptions<ListChatMessagesResponse, ListChatMessagesError, ListChatMessagesResponse, ReturnType<typeof listChatMessagesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

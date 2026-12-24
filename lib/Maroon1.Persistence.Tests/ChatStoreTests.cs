@@ -17,6 +17,7 @@ public class ChatStoreTests
     {
         var result = await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
             Guid.NewGuid(),
+            ChatAgentIds.Default,
             MessageDirection.Inbound,
             MessageChannel.Sms,
             "   "));
@@ -33,6 +34,7 @@ public class ChatStoreTests
 
         var result = await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
             subscriberId,
+            ChatAgentIds.Default,
             MessageDirection.Inbound,
             MessageChannel.Web,
             "Hello"));
@@ -41,6 +43,7 @@ public class ChatStoreTests
         Assert.True(result.CreatedConversation);
         Assert.False(result.AlreadyExisted);
         Assert.Equal(subscriberId, result.Conversation.SubscriberId);
+        Assert.Equal(ChatAgentIds.Default, result.Conversation.ChatAgentId);
         Assert.Equal("Hello", result.Message.Body);
         Assert.Single(_conversations.ById);
         Assert.Single(_messages.Items);
@@ -53,6 +56,7 @@ public class ChatStoreTests
         var logId = await _store.LogAgentAttemptAsync(new AgentRequestLogInsert(
             subscriberId,
             ConversationId: null,
+            ChatAgentIds.Default,
             MessageChannel.Sms,
             Guid.NewGuid(),
             AgentRequestStatus.Pending,
@@ -67,9 +71,10 @@ public class ChatStoreTests
             FoundryResponseId: "fr-1",
             DateTime.UtcNow));
 
-        Assert.Null(await _store.GetActiveConversationAsync(subscriberId));
+        Assert.Null(await _store.GetActiveConversationAsync(subscriberId, ChatAgentIds.Default));
         Assert.Empty(_messages.Items);
         Assert.Equal(AgentRequestStatus.Blocked, _agentLogs.Items.Single().Status);
+        Assert.Equal(ChatAgentIds.Default, _agentLogs.Items.Single().ChatAgentId);
         Assert.Contains("blocked", _agentLogs.Items.Single().ResponseBody, StringComparison.Ordinal);
     }
 
@@ -79,12 +84,14 @@ public class ChatStoreTests
         var subscriberId = Guid.NewGuid();
         var first = await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
             subscriberId,
+            ChatAgentIds.Default,
             MessageDirection.Inbound,
             MessageChannel.Sms,
             "Hi",
             TwilioMessageSid: "SM123"));
         var second = await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
             subscriberId,
+            ChatAgentIds.Default,
             MessageDirection.Inbound,
             MessageChannel.Sms,
             "Hi again",
@@ -106,13 +113,14 @@ public class ChatStoreTests
         {
             await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
                 subscriberId,
+                ChatAgentIds.Default,
                 MessageDirection.Inbound,
                 MessageChannel.Web,
                 $"m{i}"));
             _messages.Items[^1].CreatedAt = DateTime.UtcNow.AddSeconds(i);
         }
 
-        var recent = await _store.ListRecentMessagesAsync(subscriberId, take: 20);
+        var recent = await _store.ListRecentMessagesAsync(subscriberId, ChatAgentIds.Default, take: 20);
 
         Assert.Equal(20, recent.Count);
         Assert.Equal("m5", recent[0].Body);
@@ -125,12 +133,14 @@ public class ChatStoreTests
         var subscriberId = Guid.NewGuid();
         await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
             subscriberId,
+            ChatAgentIds.Default,
             MessageDirection.Inbound,
             MessageChannel.Sms,
             "Q"));
 
         var outbound = await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
             subscriberId,
+            ChatAgentIds.Default,
             MessageDirection.Outbound,
             MessageChannel.Sms,
             "A",
@@ -141,5 +151,36 @@ public class ChatStoreTests
         Assert.NotNull(outbound);
         Assert.Equal("conv-1", outbound.Conversation.FoundryConversationId);
         Assert.Equal("resp-1", outbound.Conversation.FoundryLastResponseId);
+    }
+
+    [Fact]
+    public async Task Separate_conversations_per_chat_agent()
+    {
+        var subscriberId = Guid.NewGuid();
+        const string otherAgent = "coach";
+
+        await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
+            subscriberId,
+            ChatAgentIds.Default,
+            MessageDirection.Inbound,
+            MessageChannel.Web,
+            "default-msg"));
+
+        await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
+            subscriberId,
+            otherAgent,
+            MessageDirection.Inbound,
+            MessageChannel.Web,
+            "coach-msg"));
+
+        Assert.Equal(2, _conversations.ById.Count);
+
+        var defaultMessages = await _store.ListRecentMessagesAsync(subscriberId, ChatAgentIds.Default);
+        var coachMessages = await _store.ListRecentMessagesAsync(subscriberId, otherAgent);
+
+        Assert.Single(defaultMessages);
+        Assert.Equal("default-msg", defaultMessages[0].Body);
+        Assert.Single(coachMessages);
+        Assert.Equal("coach-msg", coachMessages[0].Body);
     }
 }

@@ -7,6 +7,8 @@ namespace Maroon1.Functions.Tests;
 
 public class AgentChatServiceTests
 {
+    private const string TestAgentId = ChatAgentIds.Default;
+
     [Fact]
     public async Task Reuses_foundry_ids_and_appends_accepted_outbound()
     {
@@ -16,6 +18,7 @@ public class AgentChatServiceTests
         {
             Id = Guid.NewGuid(),
             SubscriberId = subscriberId,
+            ChatAgentId = TestAgentId,
             FoundryConversationId = "conv-keep",
             FoundryLastResponseId = "resp-keep",
         };
@@ -34,13 +37,15 @@ public class AgentChatServiceTests
                 Assert.Equal("Hi", request.InputText);
                 Assert.Equal("conv-keep", request.FoundryConversationId);
                 Assert.Equal("resp-keep", request.PreviousResponseId);
+                Assert.Equal("foundry-test", request.FoundryAgentName);
                 return new AgentInvocationResult("conv-keep", "resp-2", "Completed", "Hello there", "raw-ok");
             },
         };
 
-        var service = new AgentChatService(store, agent, NullLogger<AgentChatService>.Instance);
+        var service = CreateService(store, agent);
         var result = await service.GenerateAcceptedReplyAsync(
             subscriberId,
+            TestAgentId,
             "Hi",
             MessageChannel.Sms,
             Guid.NewGuid());
@@ -56,7 +61,7 @@ public class AgentChatServiceTests
     {
         var subscriberId = Guid.NewGuid();
         var store = new FakeChatStore();
-        store.Conversation = new Conversation { Id = Guid.NewGuid(), SubscriberId = subscriberId };
+        store.Conversation = new Conversation { Id = Guid.NewGuid(), SubscriberId = subscriberId, ChatAgentId = TestAgentId };
         for (var i = 0; i < 25; i++)
         {
             store.Messages.Add(new Message
@@ -84,9 +89,10 @@ public class AgentChatServiceTests
             },
         };
 
-        var service = new AgentChatService(store, agent, NullLogger<AgentChatService>.Instance);
+        var service = CreateService(store, agent);
         var result = await service.GenerateAcceptedReplyAsync(
             subscriberId,
+            TestAgentId,
             "m24",
             MessageChannel.Sms,
             Guid.NewGuid());
@@ -107,7 +113,7 @@ public class AgentChatServiceTests
     {
         var subscriberId = Guid.NewGuid();
         var store = new FakeChatStore();
-        store.Conversation = new Conversation { Id = Guid.NewGuid(), SubscriberId = subscriberId };
+        store.Conversation = new Conversation { Id = Guid.NewGuid(), SubscriberId = subscriberId, ChatAgentId = TestAgentId };
         store.Messages.Add(new Message
         {
             ConversationId = store.Conversation.Id,
@@ -120,9 +126,10 @@ public class AgentChatServiceTests
             OnInvoke = _ => new AgentInvocationResult("c1", "r1", "Incomplete", "", "content_filter"),
         };
 
-        var service = new AgentChatService(store, agent, NullLogger<AgentChatService>.Instance);
+        var service = CreateService(store, agent);
         var result = await service.GenerateAcceptedReplyAsync(
             subscriberId,
+            TestAgentId,
             "secret",
             MessageChannel.Sms,
             Guid.NewGuid());
@@ -132,6 +139,27 @@ public class AgentChatServiceTests
         Assert.DoesNotContain(store.Messages, m => m.Direction == nameof(MessageDirection.Outbound));
         Assert.Equal(AgentRequestStatus.Blocked, store.Completed.Single().Status);
         Assert.Equal("content_filter", store.Completed.Single().ResponseBody);
+    }
+
+    private static AgentChatService CreateService(IChatStore store, IAgentConversationClient agent) =>
+        new(store, agent, new FakeChatAgentRepository(), NullLogger<AgentChatService>.Instance);
+
+    private sealed class FakeChatAgentRepository : IChatAgentRepository
+    {
+        public Task<IReadOnlyList<ChatAgent>> ListActiveAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ChatAgent>>([DefaultAgent()]);
+
+        public Task<ChatAgent?> GetByIdAsync(string id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(string.Equals(id, TestAgentId, StringComparison.Ordinal) ? DefaultAgent() : null);
+
+        private static ChatAgent DefaultAgent() => new()
+        {
+            Id = TestAgentId,
+            DisplayName = "Test",
+            Description = "",
+            FoundryAgentName = "foundry-test",
+            IsActive = true,
+        };
     }
 
     private sealed class FakeAgentClient : IAgentConversationClient
@@ -165,11 +193,15 @@ public class AgentChatServiceTests
             return Task.CompletedTask;
         }
 
-        public Task<Conversation?> GetActiveConversationAsync(Guid subscriberId, CancellationToken cancellationToken = default) =>
+        public Task<Conversation?> GetActiveConversationAsync(
+            Guid subscriberId,
+            string chatAgentId,
+            CancellationToken cancellationToken = default) =>
             Task.FromResult(Conversation);
 
         public Task<IReadOnlyList<Message>> ListRecentMessagesAsync(
             Guid subscriberId,
+            string chatAgentId,
             int take = IChatStore.DefaultRecentMessageTake,
             CancellationToken cancellationToken = default)
         {
@@ -181,7 +213,7 @@ public class AgentChatServiceTests
             Guid conversationId,
             int take = IChatStore.DefaultRecentMessageTake,
             CancellationToken cancellationToken = default) =>
-            ListRecentMessagesAsync(Guid.Empty, take, cancellationToken);
+            ListRecentMessagesAsync(Guid.Empty, "", take, cancellationToken);
 
         public Task<Guid> LogAgentAttemptAsync(AgentRequestLogInsert log, CancellationToken cancellationToken = default)
         {
@@ -193,7 +225,12 @@ public class AgentChatServiceTests
             AcceptedMessageInsert message,
             CancellationToken cancellationToken = default)
         {
-            Conversation ??= new Conversation { Id = Guid.NewGuid(), SubscriberId = message.SubscriberId };
+            Conversation ??= new Conversation
+            {
+                Id = Guid.NewGuid(),
+                SubscriberId = message.SubscriberId,
+                ChatAgentId = message.ChatAgentId,
+            };
             var row = new Message
             {
                 Id = Guid.NewGuid(),

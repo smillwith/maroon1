@@ -11,11 +11,68 @@ namespace Maroon1.Functions;
 public class ChatFunction(
     ISqlConnectionFactory sqlConnectionFactory,
     ISubscriberRepository subscribers,
+    IChatAgentRepository chatAgents,
     IChatStore chatStore,
     AgentChatService agentChat,
     JwtTokenService jwtTokenService,
     ILogger<ChatFunction> logger)
 {
+    [Function("ChatListAgents")]
+    public async Task<IActionResult> ListAgents(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "chat/agents")] HttpRequest req,
+        CancellationToken cancellationToken)
+    {
+        var gate = await AuthorizeAsync(req, cancellationToken);
+        if (gate.Error is not null)
+        {
+            return gate.Error;
+        }
+
+        var agents = await chatAgents.ListActiveAsync(cancellationToken);
+        return new OkObjectResult(new ChatAgentsResponse
+        {
+            Agents = agents.Select(a => new ChatAgentDto
+            {
+                Id = a.Id,
+                DisplayName = a.DisplayName,
+                Description = a.Description,
+            }).ToList(),
+        });
+    }
+
+    [Function("ChatSetActiveAgent")]
+    public async Task<IActionResult> SetActiveAgent(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "put", Route = "chat/active-agent")] HttpRequest req,
+        CancellationToken cancellationToken)
+    {
+        var gate = await AuthorizeAsync(req, cancellationToken);
+        if (gate.Error is not null)
+        {
+            return gate.Error;
+        }
+
+        var body = await req.ReadFromJsonAsync<ChatActiveAgentRequest>(cancellationToken);
+        if (string.IsNullOrWhiteSpace(body?.ChatAgentId))
+        {
+            return new BadRequestObjectResult(new AuthErrorResponse
+            {
+                Error = "invalid_body",
+                Message = "chatAgentId is required.",
+            });
+        }
+
+        var chatAgentId = body.ChatAgentId.Trim();
+        var (agent, agentError) = await ChatAgentResolver.ValidateActiveAsync(chatAgents, chatAgentId, cancellationToken);
+        if (agentError is not null)
+        {
+            return agentError;
+        }
+
+        _ = agent;
+        await subscribers.UpdateLastChatAgentIdAsync(gate.Subscriber!.Id, chatAgentId, cancellationToken);
+        return new OkObjectResult(new ChatActiveAgentResponse { LastChatAgentId = chatAgentId });
+    }
+
     [Function("ChatListMessages")]
     public async Task<IActionResult> ListMessages(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "chat/messages")] HttpRequest req,
@@ -27,11 +84,29 @@ public class ChatFunction(
             return gate.Error;
         }
 
+        var chatAgentId = ChatAgentResolver.ResolveId(req.Query["chatAgentId"], gate.Subscriber!);
+        if (string.IsNullOrWhiteSpace(chatAgentId))
+        {
+            return AgentNotSelected();
+        }
+
+        var (agent, agentError) = await ChatAgentResolver.ValidateActiveAsync(chatAgents, chatAgentId, cancellationToken);
+        if (agentError is not null)
+        {
+            return agentError;
+        }
+
+        _ = agent;
         var messages = await chatStore.ListRecentMessagesAsync(
             gate.Subscriber!.Id,
+            chatAgentId,
             IChatStore.DefaultRecentMessageTake,
             cancellationToken);
-        return new OkObjectResult(new ChatMessagesResponse { Messages = Map(messages) });
+        return new OkObjectResult(new ChatMessagesResponse
+        {
+            Messages = Map(messages),
+            ChatAgentId = chatAgentId,
+        });
     }
 
     [Function("ChatSendMessage")]
@@ -55,11 +130,28 @@ public class ChatFunction(
             });
         }
 
+        var chatAgentId = ChatAgentResolver.ResolveId(payload?.ChatAgentId, gate.Subscriber!);
+        if (string.IsNullOrWhiteSpace(chatAgentId))
+        {
+            return AgentNotSelected();
+        }
+
+        var (agent, agentError) = await ChatAgentResolver.ValidateActiveAsync(chatAgents, chatAgentId, cancellationToken);
+        if (agentError is not null)
+        {
+            return agentError;
+        }
+
+        _ = agent;
         var correlationId = WebhookRequestMetadata.ResolveCorrelationId(req);
         var subscriberId = gate.Subscriber!.Id;
+
+        await subscribers.UpdateLastChatAgentIdAsync(subscriberId, chatAgentId, cancellationToken);
+
         await chatStore.TryAppendAcceptedMessageAsync(
             new AcceptedMessageInsert(
                 subscriberId,
+                chatAgentId,
                 MessageDirection.Inbound,
                 MessageChannel.Web,
                 text),
@@ -70,11 +162,20 @@ public class ChatFunction(
         {
             var turn = await agentChat.GenerateAcceptedReplyAsync(
                 subscriberId,
+                chatAgentId,
                 text,
                 MessageChannel.Web,
                 correlationId,
                 cancellationToken);
             agentStatus = turn.Status;
+        }
+        catch (ChatAgentNotFoundException ex)
+        {
+            return new BadRequestObjectResult(new AuthErrorResponse
+            {
+                Error = "invalid_agent",
+                Message = ex.Message,
+            });
         }
         catch (Exception ex)
         {
@@ -84,14 +185,23 @@ public class ChatFunction(
 
         var messages = await chatStore.ListRecentMessagesAsync(
             subscriberId,
+            chatAgentId,
             IChatStore.DefaultRecentMessageTake,
             cancellationToken);
         return new OkObjectResult(new ChatMessagesResponse
         {
             Messages = Map(messages),
             AgentStatus = agentStatus,
+            ChatAgentId = chatAgentId,
         });
     }
+
+    private static IActionResult AgentNotSelected() =>
+        new BadRequestObjectResult(new AuthErrorResponse
+        {
+            Error = "agent_not_selected",
+            Message = "Select a chat agent before continuing.",
+        });
 
     private async Task<(Subscriber? Subscriber, IActionResult? Error)> AuthorizeAsync(
         HttpRequest req,

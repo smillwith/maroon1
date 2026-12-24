@@ -70,7 +70,10 @@ public sealed class FoundryAgentConversationClient(
             conversationId = conversation.Id;
         }
 
-        var agentReference = new AgentReference(name: _options.ResolvedAgentName);
+        var agentName = !string.IsNullOrWhiteSpace(request.FoundryAgentName)
+            ? request.FoundryAgentName.Trim()
+            : _options.ResolvedAgentName;
+        var agentReference = new AgentReference(name: agentName);
         ProjectResponsesClient responsesClient = projectClient.ProjectOpenAIClient
             .GetProjectResponsesClientForAgent(agentReference, conversationId);
 
@@ -86,7 +89,7 @@ public sealed class FoundryAgentConversationClient(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Foundry CreateResponseAsync failed for agent {AgentName}", _options.ResolvedAgentName);
+            logger.LogError(ex, "Foundry CreateResponseAsync failed for agent {AgentName}", agentName);
             throw;
         }
 

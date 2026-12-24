@@ -3,6 +3,7 @@ const STORAGE_KEY = 'maroon1.auth'
 export type AuthSession = {
   subscriberId: string
   token: string
+  lastChatAgentId?: string | null
 }
 
 export function readAuthSession(): AuthSession | null {

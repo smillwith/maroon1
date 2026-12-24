@@ -9,6 +9,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
         services.AddSingleton<IWebhookRequestLogRepository, WebhookRequestLogRepository>();
         services.AddSingleton<ISubscriberRepository, SubscriberRepository>();
+        services.AddSingleton<IChatAgentRepository, ChatAgentRepository>();
         services.AddSingleton<IConversationRepository, ConversationRepository>();
         services.AddSingleton<IMessageRepository, MessageRepository>();
         services.AddSingleton<IAgentRequestLogRepository, AgentRequestLogRepository>();

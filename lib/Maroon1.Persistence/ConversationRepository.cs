@@ -8,14 +8,16 @@ public sealed class ConversationRepository(ISqlConnectionFactory connectionFacto
     private const string SelectColumns = """
         Id,
         SubscriberId,
+        ChatAgentId,
         StartedAt,
         LastMessageAt,
         FoundryConversationId,
         FoundryLastResponseId
         """;
 
-    public async Task<Conversation?> GetBySubscriberIdAsync(
+    public async Task<Conversation?> GetBySubscriberAndChatAgentIdAsync(
         Guid subscriberId,
+        string chatAgentId,
         CancellationToken cancellationToken = default)
     {
         await using var connection = connectionFactory.CreateConnection();
@@ -25,9 +27,10 @@ public sealed class ConversationRepository(ISqlConnectionFactory connectionFacto
             $"""
             SELECT {SelectColumns}
             FROM dbo.Conversations
-            WHERE SubscriberId = @SubscriberId;
+            WHERE SubscriberId = @SubscriberId
+              AND ChatAgentId = @ChatAgentId;
             """,
-            new { SubscriberId = subscriberId },
+            new { SubscriberId = subscriberId, ChatAgentId = chatAgentId },
             cancellationToken: cancellationToken);
 
         return await connection.QuerySingleOrDefaultAsync<Conversation>(command);
@@ -62,6 +65,7 @@ public sealed class ConversationRepository(ISqlConnectionFactory connectionFacto
             """
             INSERT INTO dbo.Conversations (
                 SubscriberId,
+                ChatAgentId,
                 StartedAt,
                 LastMessageAt,
                 FoundryConversationId,
@@ -69,6 +73,7 @@ public sealed class ConversationRepository(ISqlConnectionFactory connectionFacto
             OUTPUT INSERTED.Id
             VALUES (
                 @SubscriberId,
+                @ChatAgentId,
                 @StartedAt,
                 @LastMessageAt,
                 @FoundryConversationId,
@@ -77,6 +82,7 @@ public sealed class ConversationRepository(ISqlConnectionFactory connectionFacto
             new
             {
                 conversation.SubscriberId,
+                conversation.ChatAgentId,
                 StartedAt = startedAt,
                 LastMessageAt = lastMessageAt,
                 conversation.FoundryConversationId,
@@ -90,9 +96,12 @@ public sealed class ConversationRepository(ISqlConnectionFactory connectionFacto
         }
         catch (SqlException ex) when (ex.Number is 2601 or 2627)
         {
-            var existing = await GetBySubscriberIdAsync(conversation.SubscriberId, cancellationToken)
+            var existing = await GetBySubscriberAndChatAgentIdAsync(
+                    conversation.SubscriberId,
+                    conversation.ChatAgentId,
+                    cancellationToken)
                 ?? throw new InvalidOperationException(
-                    $"Conversation unique conflict for subscriber {conversation.SubscriberId} but no row was found.",
+                    $"Conversation unique conflict for subscriber {conversation.SubscriberId} agent {conversation.ChatAgentId} but no row was found.",
                     ex);
             return existing.Id;
         }
