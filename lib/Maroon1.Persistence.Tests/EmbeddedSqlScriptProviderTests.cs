@@ -19,6 +19,7 @@ public class EmbeddedSqlScriptProviderTests
                 "006_multi_chat_agents.sql",
                 "007_chat_agent_avatars.sql",
                 "008_subscriber_message_protection_key.sql",
+                "009_update_chat_agents.sql",
             ],
             names);
 
