@@ -6,6 +6,8 @@ public sealed class Conversation
 
     public Guid SubscriberId { get; set; }
 
+    public string ChatAgentId { get; set; } = "";
+
     public DateTime StartedAt { get; set; }
 
     public DateTime LastMessageAt { get; set; }

@@ -7,6 +7,7 @@ namespace Maroon1.Functions.Chat;
 public sealed class AgentChatService(
     IChatStore chatStore,
     IAgentConversationClient agentClient,
+    IChatAgentRepository chatAgents,
     ILogger<AgentChatService> logger)
 {
     public const int RecentMessageWindow = IChatStore.DefaultRecentMessageTake;
@@ -14,22 +15,28 @@ public sealed class AgentChatService(
 
     public async Task<AgentChatTurnResult> GenerateAcceptedReplyAsync(
         Guid subscriberId,
+        string chatAgentId,
         string userText,
         MessageChannel channel,
         Guid correlationId,
         CancellationToken cancellationToken = default)
     {
+        var chatAgent = await ResolveChatAgentAsync(chatAgentId, cancellationToken);
+
         if (!agentClient.IsConfigured)
         {
             logger.LogWarning(
-                "Agent is not configured; skipping reply. SubscriberId={SubscriberId} CorrelationId={CorrelationId}",
+                "Agent is not configured; skipping reply. SubscriberId={SubscriberId} ChatAgentId={ChatAgentId} CorrelationId={CorrelationId}",
                 subscriberId,
+                chatAgentId,
                 correlationId);
             return new AgentChatTurnResult(AgentRequestStatus.Error, null, null, null, null);
         }
 
-        var conversation = await chatStore.GetActiveConversationAsync(subscriberId, cancellationToken);
-        var history = await chatStore.ListRecentMessagesAsync(subscriberId, RecapLookback, cancellationToken);
+        var foundryAgentName = chatAgent.FoundryAgentName;
+
+        var conversation = await chatStore.GetActiveConversationAsync(subscriberId, chatAgentId, cancellationToken);
+        var history = await chatStore.ListRecentMessagesAsync(subscriberId, chatAgentId, RecapLookback, cancellationToken);
         IReadOnlyList<Message> recent = history.Count <= RecentMessageWindow
             ? history
             : history.Skip(history.Count - RecentMessageWindow).ToList();
@@ -45,7 +52,15 @@ public sealed class AgentChatService(
         string? recap = null;
         if (!canReuse && older.Count > 0)
         {
-            recap = await TryRecapAsync(subscriberId, conversation?.Id, channel, correlationId, older, cancellationToken);
+            recap = await TryRecapAsync(
+                subscriberId,
+                conversation?.Id,
+                chatAgentId,
+                foundryAgentName,
+                channel,
+                correlationId,
+                older,
+                cancellationToken);
         }
 
         var input = canReuse
@@ -55,13 +70,16 @@ public sealed class AgentChatService(
         var request = new AgentInvocationRequest(
             input,
             canReuse ? foundryConversationId : null,
-            canReuse ? foundryResponseId : null);
+            canReuse ? foundryResponseId : null,
+            foundryAgentName);
 
         try
         {
             return await InvokeAndPersistAsync(
                 subscriberId,
                 conversation?.Id,
+                chatAgentId,
+                foundryAgentName,
                 channel,
                 correlationId,
                 request,
@@ -71,16 +89,29 @@ public sealed class AgentChatService(
         {
             logger.LogWarning(
                 ex,
-                "Foundry conversation reuse failed; falling back to recap + recent messages. SubscriberId={SubscriberId}",
-                subscriberId);
+                "Foundry conversation reuse failed; falling back to recap + recent messages. SubscriberId={SubscriberId} ChatAgentId={ChatAgentId}",
+                subscriberId,
+                chatAgentId);
 
             recap ??= older.Count > 0
-                ? await TryRecapAsync(subscriberId, conversation?.Id, channel, correlationId, older, cancellationToken)
+                ? await TryRecapAsync(
+                    subscriberId,
+                    conversation?.Id,
+                    chatAgentId,
+                    foundryAgentName,
+                    channel,
+                    correlationId,
+                    older,
+                    cancellationToken)
                 : null;
-            var fallback = new AgentInvocationRequest(AgentContextPrompt.BuildUserTurn(recap, ToHistory(recent)));
+            var fallback = new AgentInvocationRequest(
+                AgentContextPrompt.BuildUserTurn(recap, ToHistory(recent)),
+                FoundryAgentName: foundryAgentName);
             return await InvokeAndPersistAsync(
                 subscriberId,
                 conversation?.Id,
+                chatAgentId,
+                foundryAgentName,
                 channel,
                 correlationId,
                 fallback,
@@ -88,9 +119,27 @@ public sealed class AgentChatService(
         }
     }
 
+    private async Task<ChatAgent> ResolveChatAgentAsync(string chatAgentId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(chatAgentId))
+        {
+            throw new ChatAgentNotFoundException(chatAgentId ?? "");
+        }
+
+        var row = await chatAgents.GetByIdAsync(chatAgentId.Trim(), cancellationToken);
+        if (row is null || !row.IsActive)
+        {
+            throw new ChatAgentNotFoundException(chatAgentId);
+        }
+
+        return row;
+    }
+
     private async Task<string?> TryRecapAsync(
         Guid subscriberId,
         Guid? conversationId,
+        string chatAgentId,
+        string foundryAgentName,
         MessageChannel channel,
         Guid correlationId,
         IReadOnlyList<Message> older,
@@ -101,6 +150,7 @@ public sealed class AgentChatService(
             new AgentRequestLogInsert(
                 subscriberId,
                 conversationId,
+                chatAgentId,
                 channel,
                 correlationId,
                 AgentRequestStatus.Pending,
@@ -109,7 +159,9 @@ public sealed class AgentChatService(
 
         try
         {
-            var invocation = await agentClient.InvokeAsync(new AgentInvocationRequest(recapPrompt), cancellationToken);
+            var invocation = await agentClient.InvokeAsync(
+                new AgentInvocationRequest(recapPrompt, FoundryAgentName: foundryAgentName),
+                cancellationToken);
             var status = Classify(invocation);
             await chatStore.CompleteAgentAttemptAsync(
                 new AgentRequestLogComplete(
@@ -144,6 +196,8 @@ public sealed class AgentChatService(
     private async Task<AgentChatTurnResult> InvokeAndPersistAsync(
         Guid subscriberId,
         Guid? conversationId,
+        string chatAgentId,
+        string foundryAgentName,
         MessageChannel channel,
         Guid correlationId,
         AgentInvocationRequest request,
@@ -153,6 +207,7 @@ public sealed class AgentChatService(
             new AgentRequestLogInsert(
                 subscriberId,
                 conversationId,
+                chatAgentId,
                 channel,
                 correlationId,
                 AgentRequestStatus.Pending,
@@ -204,6 +259,7 @@ public sealed class AgentChatService(
         await chatStore.TryAppendAcceptedMessageAsync(
             new AcceptedMessageInsert(
                 subscriberId,
+                chatAgentId,
                 MessageDirection.Outbound,
                 channel,
                 invocation.OutputText,

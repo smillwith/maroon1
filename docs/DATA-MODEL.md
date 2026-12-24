@@ -6,7 +6,7 @@ Product context: [CHAT.md](CHAT.md). Naming ADR: [DECISIONS.md](DECISIONS.md#adr
 
 ## Schema management
 
-- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `000_create_schema_scripts.sql` … `005_create_agent_request_logs.sql`).
+- Versioned **SQL scripts** under `db/scripts/` (numbered, e.g. `000_create_schema_scripts.sql` … `006_multi_chat_agents.sql`).
 - Scripts are **embedded** in [`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/) and applied on **Azure Functions** startup when `ConnectionStrings:Maroon1` is set (`AddMaroon1DatabaseMigrations()`). Unique by **file name**; each name runs **once per database** (journal table `SchemaScripts`).
 - Do not rename a script after it has been applied; add a new numbered file for further changes.
 - Scripts remain idempotent where practical (`IF NOT EXISTS` for objects). Failures fail Functions host startup (fail-fast).
@@ -57,6 +57,21 @@ Created by [`db/scripts/002_create_subscribers.sql`](../db/scripts/002_create_su
 | `DisplayName` | `nvarchar(200)` | Optional |
 | `IsActive` | `bit` | Default 1 |
 | `CreatedAt` | `datetime2` | UTC |
+| `LastChatAgentId` | `nvarchar(50)` | Optional FK → `ChatAgents.Id`; last agent the Subscriber selected (web) |
+
+### `ChatAgents`
+
+Selectable agents for web/SMS routing after selection. Created and seeded by [`db/scripts/006_multi_chat_agents.sql`](../db/scripts/006_multi_chat_agents.sql). Add rows via SQL until an admin API exists; align `FoundryAgentName` with the Foundry portal.
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `Id` | `nvarchar(50)` | PK — stable slug (e.g. `default`) |
+| `DisplayName` | `nvarchar(200)` | UI label |
+| `Description` | `nvarchar(2000)` | Short blurb |
+| `FoundryAgentName` | `nvarchar(200)` | Foundry agent **name** (not legacy assistant id) |
+| `IsActive` | `bit` | Inactive agents are hidden from list APIs |
+| `SortOrder` | `int` | List ordering |
+| `CreatedAtUtc` | `datetime2` | UTC |
 
 ## Accepted transcript vs raw logs
 
@@ -68,7 +83,7 @@ Created by [`db/scripts/002_create_subscribers.sql`](../db/scripts/002_create_su
 
 Blocked or error agent output never becomes a `Messages` row. An accepted inbound message may create the conversation even if the later agent call fails (that failure stays on `AgentRequestLogs`; `ConversationId` on the log may be null if nothing was accepted yet).
 
-MVP threading: **one conversation per Subscriber** (`UX_Conversations_SubscriberId`).
+MVP threading: **one conversation per Subscriber per chat agent** (`UX_Conversations_SubscriberId_ChatAgentId`).
 
 ## Tables (chat)
 
@@ -79,7 +94,8 @@ Created by [`db/scripts/003_create_conversations.sql`](../db/scripts/003_create_
 | Column | Type | Notes |
 |--------|------|--------|
 | `Id` | `uniqueidentifier` | PK, `DEFAULT NEWSEQUENTIALID()` |
-| `SubscriberId` | `uniqueidentifier` | FK → `Subscribers.Id`, **unique** |
+| `SubscriberId` | `uniqueidentifier` | FK → `Subscribers.Id` |
+| `ChatAgentId` | `nvarchar(50)` | FK → `ChatAgents.Id` |
 | `StartedAt` | `datetime2` | UTC |
 | `LastMessageAt` | `datetime2` | Updated on each accepted message |
 | `FoundryConversationId` | `nvarchar(100)` | Set on accepted outbound agent turns |
@@ -108,6 +124,7 @@ Created by [`db/scripts/005_create_agent_request_logs.sql`](../db/scripts/005_cr
 |--------|------|--------|
 | `Id` | `uniqueidentifier` | PK |
 | `SubscriberId` | `uniqueidentifier` | Optional FK → `Subscribers` |
+| `ChatAgentId` | `nvarchar(50)` | Optional FK → `ChatAgents` |
 | `ConversationId` | `uniqueidentifier` | Optional, **no FK** |
 | `Channel` | `nvarchar(10)` | `Sms` / `Web` / `Test` |
 | `CorrelationId` | `uniqueidentifier` | Align with webhook correlation |
@@ -125,7 +142,8 @@ Created by [`db/scripts/005_create_agent_request_logs.sql`](../db/scripts/005_cr
 | Index | Purpose |
 |-------|---------|
 | `UX_Subscribers_PhoneNumber` | Webhook lookup: Twilio `From` → Subscriber |
-| `UX_Conversations_SubscriberId` | One active conversation per Subscriber |
+| `UX_Conversations_SubscriberId_ChatAgentId` | One conversation thread per Subscriber per chat agent |
+| `IX_AgentRequestLogs_SubscriberId_ChatAgentId_CreatedAt` | Filter agent attempts by agent |
 | `UX_Messages_TwilioMessageSid` | Idempotent inbound SMS |
 | `IX_Messages_ConversationId_CreatedAt` | Load recent context (default take 20) |
 
@@ -135,8 +153,9 @@ Mirror table names in [`lib/Maroon1.Persistence`](../lib/Maroon1.Persistence/). 
 
 | Interface | Responsibilities |
 |-----------|------------------|
-| `ISubscriberRepository` | Lookup by phone, insert (unique phone conflict) |
-| `IConversationRepository` | Get by Subscriber / id, insert, update activity + Foundry ids |
+| `ISubscriberRepository` | Lookup by phone / id, insert, update `LastChatAgentId` |
+| `IChatAgentRepository` | List active agents, get by id |
+| `IConversationRepository` | Get by Subscriber + `ChatAgentId` / id, insert, update activity + Foundry ids |
 | `IMessageRepository` | Insert; get/exists by Twilio SID; list recent by conversation |
 | `IAgentRequestLogRepository` | Insert attempt; complete with raw response/error |
 | `IChatStore` | Lazy conversation + accepted messages; always log agent attempts |

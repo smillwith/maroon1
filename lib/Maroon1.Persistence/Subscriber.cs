@@ -13,4 +13,6 @@ public sealed class Subscriber
     public bool IsActive { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public string? LastChatAgentId { get; set; }
 }

@@ -26,6 +26,16 @@ public class CorsFunction(IOptions<WebCorsOptions> cors)
         [HttpTrigger(AuthorizationLevel.Anonymous, "options", Route = "chat/messages")] HttpRequest req) =>
         Preflight(req);
 
+    [Function("CorsChatAgents")]
+    public IActionResult ChatAgents(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "options", Route = "chat/agents")] HttpRequest req) =>
+        Preflight(req);
+
+    [Function("CorsChatActiveAgent")]
+    public IActionResult ChatActiveAgent(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "options", Route = "chat/active-agent")] HttpRequest req) =>
+        Preflight(req);
+
     [Function("CorsAgentTest")]
     public IActionResult AgentTest(
         [HttpTrigger(AuthorizationLevel.Anonymous, "options", Route = "agent/test")] HttpRequest req) =>

@@ -12,7 +12,8 @@ public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory
             PasswordHash,
             DisplayName,
             IsActive,
-            CreatedAt
+            CreatedAt,
+            LastChatAgentId
         FROM dbo.Subscribers
         WHERE PhoneNumber = @PhoneNumber;
         """;
@@ -59,7 +60,8 @@ public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory
                 PasswordHash,
                 DisplayName,
                 IsActive,
-                CreatedAt
+                CreatedAt,
+                LastChatAgentId
             FROM dbo.Subscribers
             WHERE Id = @Id;
             """,
@@ -96,5 +98,25 @@ public sealed class SubscriberRepository(ISqlConnectionFactory connectionFactory
         {
             throw new SubscriberPhoneConflictException(subscriber.PhoneNumber, ex);
         }
+    }
+
+    public async Task UpdateLastChatAgentIdAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        var command = new CommandDefinition(
+            """
+            UPDATE dbo.Subscribers
+            SET LastChatAgentId = @ChatAgentId
+            WHERE Id = @SubscriberId;
+            """,
+            new { SubscriberId = subscriberId, ChatAgentId = chatAgentId },
+            cancellationToken: cancellationToken);
+
+        await connection.ExecuteAsync(command);
     }
 }

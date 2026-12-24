@@ -77,9 +77,21 @@ public sealed class SmsInboundProcessor(
             return (StatusCodes.Status200OK, new SmsInboundResult(true, "unregistered", OutboundSent: smsSender.CanSend));
         }
 
+        if (string.IsNullOrWhiteSpace(subscriber.LastChatAgentId))
+        {
+            logger.LogInformation(
+                "Inbound SMS without LastChatAgentId; skipping transcript and agent. SubscriberId={SubscriberId} CorrelationId={CorrelationId}",
+                subscriber.Id,
+                correlationId);
+            return (StatusCodes.Status200OK, new SmsInboundResult(true, "agent_not_selected"));
+        }
+
+        var chatAgentId = subscriber.LastChatAgentId;
+
         if (await chatStore.TryAppendAcceptedMessageAsync(
                 new AcceptedMessageInsert(
                     subscriber.Id,
+                    chatAgentId,
                     MessageDirection.Inbound,
                     MessageChannel.Sms,
                     smsBody ?? "",
@@ -103,6 +115,7 @@ public sealed class SmsInboundProcessor(
         {
             agentResult = await agentChat.GenerateAcceptedReplyAsync(
                 subscriber.Id,
+                chatAgentId,
                 inbound.Message.Body,
                 MessageChannel.Sms,
                 correlationId,

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgentTestData, AgentTestErrors, AgentTestResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, SendChatMessageData, SendChatMessageErrors, SendChatMessageResponses, WebhookData, WebhookResponses } from './types.gen';
+import type { AgentTestData, AgentTestErrors, AgentTestResponses, ListChatAgentsData, ListChatAgentsErrors, ListChatAgentsResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, SendChatMessageData, SendChatMessageErrors, SendChatMessageResponses, SetActiveChatAgentData, SetActiveChatAgentErrors, SetActiveChatAgentResponses, WebhookData, WebhookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -55,9 +55,31 @@ export const webhook = <ThrowOnError extends boolean = false>(options?: Options<
 });
 
 /**
+ * List selectable chat agents
+ */
+export const listChatAgents = <ThrowOnError extends boolean = false>(options?: Options<ListChatAgentsData, ThrowOnError>): RequestResult<ListChatAgentsResponses, ListChatAgentsErrors, ThrowOnError> => (options?.client ?? client).get<ListChatAgentsResponses, ListChatAgentsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat/agents',
+    ...options
+});
+
+/**
+ * Set the Subscriber last selected chat agent
+ */
+export const setActiveChatAgent = <ThrowOnError extends boolean = false>(options: Options<SetActiveChatAgentData, ThrowOnError>): RequestResult<SetActiveChatAgentResponses, SetActiveChatAgentErrors, ThrowOnError> => (options.client ?? client).put<SetActiveChatAgentResponses, SetActiveChatAgentErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat/active-agent',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Latest conversation messages
  *
- * Returns the most recent 20 accepted messages for the signed-in Subscriber.
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent.
  */
 export const listChatMessages = <ThrowOnError extends boolean = false>(options?: Options<ListChatMessagesData, ThrowOnError>): RequestResult<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError> => (options?.client ?? client).get<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
