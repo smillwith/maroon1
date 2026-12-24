@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Maroon1.Functions;
 
@@ -15,6 +16,7 @@ public class ChatFunction(
     IChatStore chatStore,
     AgentChatService agentChat,
     JwtTokenService jwtTokenService,
+    IOptions<ChatOptions> chatOptions,
     ILogger<ChatFunction> logger)
 {
     [Function("ChatListAgents")]
@@ -29,6 +31,7 @@ public class ChatFunction(
         }
 
         var agents = await chatAgents.ListActiveAsync(cancellationToken);
+        var assetBase = chatOptions.Value.AgentSchemaLocation;
         return new OkObjectResult(new ChatAgentsResponse
         {
             Agents = agents.Select(a => new ChatAgentDto
@@ -36,6 +39,7 @@ public class ChatFunction(
                 Id = a.Id,
                 DisplayName = a.DisplayName,
                 Description = a.Description,
+                AvatarUrl = ChatAgentAvatarUrls.Resolve(assetBase, a.Id, a.AvatarFileName),
             }).ToList(),
         });
     }

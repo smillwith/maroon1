@@ -69,6 +69,7 @@ Selectable agents for web/SMS routing after selection. Created and seeded by [`d
 | `DisplayName` | `nvarchar(200)` | UI label |
 | `Description` | `nvarchar(2000)` | Short blurb |
 | `FoundryAgentName` | `nvarchar(200)` | Foundry agent **name** (not legacy assistant id) |
+| `AvatarFileName` | `nvarchar(200)` | PNG file name under SPA `web/public/agents` (default `/agents/…`; see [`007_chat_agent_avatars.sql`](../db/scripts/007_chat_agent_avatars.sql)) |
 | `IsActive` | `bit` | Inactive agents are hidden from list APIs |
 | `SortOrder` | `int` | List ordering |
 | `CreatedAtUtc` | `datetime2` | UTC |

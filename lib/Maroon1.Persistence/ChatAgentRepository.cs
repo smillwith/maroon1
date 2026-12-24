@@ -9,6 +9,7 @@ public sealed class ChatAgentRepository(ISqlConnectionFactory connectionFactory)
         DisplayName,
         Description,
         FoundryAgentName,
+        AvatarFileName,
         IsActive,
         SortOrder,
         CreatedAtUtc

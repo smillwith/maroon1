@@ -48,6 +48,8 @@ public sealed class ChatAgentDto
     public string DisplayName { get; set; } = "";
 
     public string Description { get; set; } = "";
+
+    public string? AvatarUrl { get; set; }
 }
 
 public sealed class ChatAgentsResponse

@@ -16,6 +16,7 @@ builder.Configuration.AddMaroon1Configuration();
 
 builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOptions.SectionName));
 builder.Services.Configure<WebCorsOptions>(builder.Configuration.GetSection(WebCorsOptions.SectionName));
+builder.Services.Configure<ChatOptions>(builder.Configuration.GetSection(ChatOptions.SectionName));
 builder.Services.Configure<TwilioOptions>(builder.Configuration.GetSection(TwilioOptions.SectionName));
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddMaroon1Persistence();
