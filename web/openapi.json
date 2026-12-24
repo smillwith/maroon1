@@ -401,7 +401,8 @@
         "properties": {
           "id": { "type": "string" },
           "displayName": { "type": "string" },
-          "description": { "type": "string" }
+          "description": { "type": "string" },
+          "avatarUrl": { "type": "string", "nullable": true, "description": "Site-relative avatar path under /agents (web/public/agents) unless Chat:AgentSchemaLocation overrides." }
         }
       },
       "ChatAgentsResponse": {

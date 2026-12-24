@@ -4,6 +4,7 @@ import { listChatAgentsOptions, setActiveChatAgentMutation } from '../client/@ta
 import type { ChatAgent } from '../client/types.gen'
 import { useAuth } from '../lib/auth-context'
 import { formatApiError } from '../lib/api-error'
+import { AgentAvatar } from '@/components/AgentAvatar'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function AgentPicker() {
@@ -63,13 +64,7 @@ export function AgentPicker() {
             >
               <Card className="h-full border-maroon-dark/25">
                 <CardHeader className="flex-row items-start gap-4 space-y-0">
-                  <img
-                    src="/agent-placeholder.svg"
-                    alt=""
-                    width={56}
-                    height={56}
-                    className="h-14 w-14 shrink-0 rounded-lg"
-                  />
+                  <AgentAvatar src={agent.avatarUrl} alt="" size="lg" />
                   <div className="min-w-0 flex-1 space-y-1">
                     <CardTitle className="text-maroon-dark">{agent.displayName}</CardTitle>
                     {isLastUsed ? (

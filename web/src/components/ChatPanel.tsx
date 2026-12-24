@@ -5,6 +5,7 @@ import { listChatMessagesOptions, sendChatMessageMutation } from '../client/@tan
 import type { ChatMessage } from '../client/types.gen'
 import { formatApiError } from '../lib/api-error'
 import { useAuth } from '../lib/auth-context'
+import { AgentAvatar } from '@/components/AgentAvatar'
 import { Button } from '@/components/ui/button'
 
 const maxLength = 1000
@@ -12,9 +13,10 @@ const maxLength = 1000
 type ChatPanelProps = {
   chatAgentId: string
   displayName?: string
+  avatarUrl?: string | null
 }
 
-export function ChatPanel({ chatAgentId, displayName }: ChatPanelProps) {
+export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProps) {
   const queryClient = useQueryClient()
   const { updateLastChatAgentId } = useAuth()
   const listRef = useRef<HTMLDivElement>(null)
@@ -102,7 +104,7 @@ export function ChatPanel({ chatAgentId, displayName }: ChatPanelProps) {
           <p className="text-sm text-zinc-500">No messages yet with {title}. Say hello to get started.</p>
         ) : null}
         {messages.map((message) => (
-          <ChatBubble key={message.id} message={message} />
+          <ChatBubble key={message.id} message={message} agentAvatarUrl={avatarUrl} agentLabel={title} />
         ))}
       </div>
       {notice ? <p className="text-sm text-zinc-600">{notice}</p> : null}
@@ -141,10 +143,19 @@ function isAgentRoutingError(error: unknown): boolean {
   return code === 'agent_not_selected' || code === 'invalid_agent'
 }
 
-function ChatBubble({ message }: { message: ChatMessage }) {
+function ChatBubble({
+  message,
+  agentAvatarUrl,
+  agentLabel,
+}: {
+  message: ChatMessage
+  agentAvatarUrl?: string | null
+  agentLabel: string
+}) {
   const isAgent = message.role === 'agent'
   return (
-    <div className={isAgent ? 'flex justify-start' : 'flex justify-end'}>
+    <div className={isAgent ? 'flex items-end justify-start gap-2' : 'flex justify-end'}>
+      {isAgent ? <AgentAvatar src={agentAvatarUrl} alt={agentLabel} size="sm" className="mb-0.5" /> : null}
       <div
         className={
           isAgent
