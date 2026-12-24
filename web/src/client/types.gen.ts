@@ -43,6 +43,10 @@ export type ChatAgent = {
     id: string;
     displayName: string;
     description: string;
+    /**
+     * Site-relative avatar path under /agents (web/public/agents) unless Chat:AgentSchemaLocation overrides.
+     */
+    avatarUrl?: string | null;
 };
 
 export type ChatAgentsResponse = {

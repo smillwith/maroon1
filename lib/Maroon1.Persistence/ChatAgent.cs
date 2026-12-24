@@ -15,6 +15,9 @@ public sealed class ChatAgent
 
     public string FoundryAgentName { get; set; } = "";
 
+    /// <summary>PNG file name under SPA <c>/agents</c> (e.g. <c>agent1.png</c>).</summary>
+    public string? AvatarFileName { get; set; }
+
     public bool IsActive { get; set; }
 
     public int SortOrder { get; set; }

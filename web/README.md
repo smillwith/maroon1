@@ -48,7 +48,7 @@ Production builds use **TanStack Start SPA mode** (`web/vite.config.ts`) so Stor
 | Path | Page |
 |------|------|
 | `/` | Welcome; signed-in users redirect to agents or last chat |
-| `/agents` | Choose a chat agent (ShadCN-style cards) |
+| `/agents` | Choose a chat agent (ShadCN-style cards; avatars from `public/agents`) |
 | `/chat/$agentId` | Chat with the selected agent |
 | `/login` | Log in |
 | `/register` | Register (accepts Terms + Privacy) |

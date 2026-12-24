@@ -1,7 +1,8 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { ChatPanel } from '../components/ChatPanel'
-import { useAgentLabel } from '../hooks/use-agent-label'
+import { AgentAvatar } from '@/components/AgentAvatar'
+import { useChatAgent } from '../hooks/use-chat-agent'
 import { useAuth } from '../lib/auth-context'
 
 export const Route = createFileRoute('/chat/$agentId')({
@@ -12,7 +13,8 @@ function ChatAgentPage() {
   const { agentId } = Route.useParams()
   const { session, hydrated } = useAuth()
   const navigate = useNavigate()
-  const displayName = useAgentLabel(agentId)
+  const agent = useChatAgent(agentId)
+  const displayName = agent?.displayName
 
   useEffect(() => {
     if (hydrated && !session) {
@@ -33,9 +35,12 @@ function ChatAgentPage() {
         >
           ← Agents
         </Link>
-        <h1 className="text-xl font-semibold text-zinc-900">{displayName ?? agentId}</h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <AgentAvatar src={agent?.avatarUrl} alt={displayName ?? agentId} size="md" />
+          <h1 className="truncate text-xl font-semibold text-zinc-900">{displayName ?? agentId}</h1>
+        </div>
       </nav>
-      <ChatPanel chatAgentId={agentId} displayName={displayName} />
+      <ChatPanel chatAgentId={agentId} displayName={displayName} avatarUrl={agent?.avatarUrl} />
     </div>
   )
 }

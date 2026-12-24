@@ -17,6 +17,7 @@ public class EmbeddedSqlScriptProviderTests
                 "004_create_messages.sql",
                 "005_create_agent_request_logs.sql",
                 "006_multi_chat_agents.sql",
+                "007_chat_agent_avatars.sql",
             ],
             names);
 

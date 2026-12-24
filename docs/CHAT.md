@@ -59,6 +59,7 @@ Store values in **Azure App Configuration** / Key Vault in deployed environments
 | Foundry / Azure OpenAI | TBD — e.g. endpoint, deployment/model name, API key reference (see [AGENT-FOUNDRY.md](AGENT-FOUNDRY.md)) |
 | App Configuration | `AzureAppConfiguration:Endpoint` |
 | Web auth | `Auth:JwtSigningKey`, `Auth:JwtIssuer`, `Auth:JwtAudience` |
+| Chat agents | Optional `Chat:AgentSchemaLocation` — only if avatars are not under the SPA `/agents` path (`AvatarFileName` on `ChatAgents`) |
 
 ## Open questions (TBD)
 
