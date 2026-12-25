@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth-context'
 import { postAuthRoute } from '../lib/chat-navigation'
 import { Button } from '@/components/ui/button'
 import { formatApiError } from '../lib/api-error'
+import { persistMessageProtectionKeyFromAuth } from '../lib/persist-message-key-from-auth'
 
 export const Route = createFileRoute('/login')({ component: LoginPage })
 
@@ -18,6 +19,7 @@ function LoginPage() {
   const mutation = useMutation({
     ...loginMutation(),
     onSuccess: (data) => {
+      persistMessageProtectionKeyFromAuth(data.subscriberId, data.messageProtectionKey)
       signIn({
         subscriberId: data.subscriberId,
         token: data.token,

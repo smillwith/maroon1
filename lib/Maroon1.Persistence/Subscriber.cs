@@ -15,4 +15,7 @@ public sealed class Subscriber
     public DateTime CreatedAt { get; set; }
 
     public string? LastChatAgentId { get; set; }
+
+    /// <summary>Base64-encoded 32-byte AES key for message obfuscation, or null for legacy accounts.</summary>
+    public string? MessageProtectionKey { get; set; }
 }

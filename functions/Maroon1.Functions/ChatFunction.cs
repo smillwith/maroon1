@@ -14,7 +14,9 @@ public class ChatFunction(
     ISubscriberRepository subscribers,
     IChatAgentRepository chatAgents,
     IChatStore chatStore,
+    IAgentRequestLogRepository agentRequestLogs,
     AgentChatService agentChat,
+    IChatAgentTurnQueue agentTurnQueue,
     JwtTokenService jwtTokenService,
     IOptions<ChatOptions> chatOptions,
     ILogger<ChatFunction> logger)
@@ -101,14 +103,17 @@ public class ChatFunction(
         }
 
         _ = agent;
+        var subscriberId = gate.Subscriber!.Id;
         var messages = await chatStore.ListRecentMessagesAsync(
-            gate.Subscriber!.Id,
+            subscriberId,
             chatAgentId,
             IChatStore.DefaultRecentMessageTake,
             cancellationToken);
+        var agentStatus = await ResolveAgentStatusAsync(subscriberId, chatAgentId, cancellationToken);
         return new OkObjectResult(new ChatMessagesResponse
         {
             Messages = Map(messages),
+            AgentStatus = agentStatus,
             ChatAgentId = chatAgentId,
         });
     }
@@ -161,17 +166,15 @@ public class ChatFunction(
                 text),
             cancellationToken);
 
-        string? agentStatus;
+        Guid logId;
         try
         {
-            var turn = await agentChat.GenerateAcceptedReplyAsync(
+            logId = await agentChat.CreatePendingWebTurnAsync(
                 subscriberId,
                 chatAgentId,
                 text,
-                MessageChannel.Web,
                 correlationId,
                 cancellationToken);
-            agentStatus = turn.Status;
         }
         catch (ChatAgentNotFoundException ex)
         {
@@ -181,10 +184,34 @@ public class ChatFunction(
                 Message = ex.Message,
             });
         }
+
+        try
+        {
+            await agentTurnQueue.EnqueueAsync(
+                new ChatAgentTurnQueueMessage
+                {
+                    AgentRequestLogId = logId,
+                    SubscriberId = subscriberId,
+                    ChatAgentId = chatAgentId,
+                    CorrelationId = correlationId,
+                    Channel = nameof(MessageChannel.Web),
+                },
+                cancellationToken);
+        }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Web chat agent turn failed. CorrelationId={CorrelationId}", correlationId);
-            agentStatus = AgentRequestStatus.Error;
+            logger.LogError(ex, "Failed to enqueue web chat agent turn. CorrelationId={CorrelationId}", correlationId);
+            await chatStore.CompleteAgentAttemptAsync(
+                new AgentRequestLogComplete(
+                    logId,
+                    AgentRequestStatus.Error,
+                    ResponseBody: null,
+                    Error: "enqueue_failed",
+                    FoundryConversationId: null,
+                    FoundryResponseId: null,
+                    DateTime.UtcNow),
+                cancellationToken);
+            return Unavailable("queue_unavailable", "Could not queue the agent reply. Try again in a moment.");
         }
 
         var messages = await chatStore.ListRecentMessagesAsync(
@@ -195,9 +222,21 @@ public class ChatFunction(
         return new OkObjectResult(new ChatMessagesResponse
         {
             Messages = Map(messages),
-            AgentStatus = agentStatus,
+            AgentStatus = AgentRequestStatus.Pending,
             ChatAgentId = chatAgentId,
         });
+    }
+
+    private async Task<string?> ResolveAgentStatusAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken)
+    {
+        var open = await agentRequestLogs.GetLatestOpenForSubscriberAgentAsync(
+            subscriberId,
+            chatAgentId,
+            cancellationToken);
+        return open?.Status;
     }
 
     private static IActionResult AgentNotSelected() =>

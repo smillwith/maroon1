@@ -5,6 +5,7 @@ import { listChatMessagesOptions, sendChatMessageMutation } from '../client/@tan
 import type { ChatMessage } from '../client/types.gen'
 import { formatApiError } from '../lib/api-error'
 import { useAuth } from '../lib/auth-context'
+import { useDecryptedMessages } from '../hooks/use-decrypted-messages'
 import { AgentAvatar } from '@/components/AgentAvatar'
 import { Button } from '@/components/ui/button'
 
@@ -18,7 +19,7 @@ type ChatPanelProps = {
 
 export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProps) {
   const queryClient = useQueryClient()
-  const { updateLastChatAgentId } = useAuth()
+  const { session, updateLastChatAgentId } = useAuth()
   const listRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
@@ -31,6 +32,8 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
   const messagesQuery = useQuery({
     ...listOptions,
     refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data?.agentStatus === 'Pending' ? 2000 : false,
   })
 
   const sendMutation = useMutation({
@@ -41,19 +44,26 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
         updateLastChatAgentId(data.chatAgentId)
       }
       setDraft('')
-      if (data.agentStatus && data.agentStatus !== 'Accepted') {
-        setNotice(
-          data.agentStatus === 'Blocked'
-            ? 'The agent could not reply to that message.'
-            : 'The agent did not return a reply. Try again in a moment.',
-        )
-      } else {
-        setNotice(null)
-      }
+      setNotice(agentFailureNotice(data.agentStatus))
     },
   })
 
+  const agentStatus = messagesQuery.data?.agentStatus
+  const isAgentTyping = agentStatus === 'Pending'
+
+  useEffect(() => {
+    if (!agentStatus || agentStatus === 'Pending') {
+      return
+    }
+    setNotice(agentFailureNotice(agentStatus))
+  }, [agentStatus])
+
   const messages = messagesQuery.data?.messages ?? []
+  const { bodies: decryptedBodies, cryptoNotice } = useDecryptedMessages(
+    messages,
+    session?.subscriberId,
+    session?.token,
+  )
   const agentError = isAgentRoutingError(messagesQuery.error) || isAgentRoutingError(sendMutation.error)
 
   useEffect(() => {
@@ -104,9 +114,19 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
           <p className="text-sm text-zinc-500">No messages yet with {title}. Say hello to get started.</p>
         ) : null}
         {messages.map((message) => (
-          <ChatBubble key={message.id} message={message} agentAvatarUrl={avatarUrl} agentLabel={title} />
+          <ChatBubble
+            key={message.id}
+            message={message}
+            displayBody={decryptedBodies[message.id] ?? message.body}
+            agentAvatarUrl={avatarUrl}
+            agentLabel={title}
+          />
         ))}
+        {isAgentTyping ? (
+          <AgentTypingIndicator avatarUrl={avatarUrl} agentLabel={title} />
+        ) : null}
       </div>
+      {cryptoNotice ? <p className="text-sm text-amber-800">{cryptoNotice}</p> : null}
       {notice ? <p className="text-sm text-zinc-600">{notice}</p> : null}
       {sendMutation.isError && !agentError ? (
         <p className="text-sm text-red-700">{formatApiError(sendMutation.error)}</p>
@@ -135,6 +155,31 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
   )
 }
 
+function agentFailureNotice(agentStatus: string | null | undefined): string | null {
+  if (!agentStatus || agentStatus === 'Accepted' || agentStatus === 'Pending') {
+    return null
+  }
+  if (agentStatus === 'Blocked') {
+    return 'The agent could not reply to that message.'
+  }
+  return 'The agent did not return a reply. Try again in a moment.'
+}
+
+function AgentTypingIndicator({
+  avatarUrl,
+  agentLabel,
+}: {
+  avatarUrl?: string | null
+  agentLabel: string
+}) {
+  return (
+    <div className="flex items-end justify-start gap-2">
+      <AgentAvatar src={avatarUrl} alt={agentLabel} size="sm" className="mb-0.5" />
+      <div className="rounded-2xl bg-maroon/80 px-3 py-2 text-sm text-white">Agent is typing…</div>
+    </div>
+  )
+}
+
 function isAgentRoutingError(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
     return false
@@ -145,10 +190,12 @@ function isAgentRoutingError(error: unknown): boolean {
 
 function ChatBubble({
   message,
+  displayBody,
   agentAvatarUrl,
   agentLabel,
 }: {
   message: ChatMessage
+  displayBody: string
   agentAvatarUrl?: string | null
   agentLabel: string
 }) {
@@ -163,7 +210,7 @@ function ChatBubble({
             : 'max-w-[80%] rounded-2xl bg-zinc-200 px-3 py-2 text-sm text-zinc-900'
         }
       >
-        <p className="whitespace-pre-wrap break-words">{message.body}</p>
+        <p className="whitespace-pre-wrap break-words">{displayBody}</p>
       </div>
     </div>
   )

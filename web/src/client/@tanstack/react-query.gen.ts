@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { agentTest, listChatAgents, listChatMessages, login, type Options, register, sendChatMessage, setActiveChatAgent, webhook } from '../sdk.gen';
-import type { AgentTestData, ListChatAgentsData, ListChatAgentsError, ListChatAgentsResponse, ListChatMessagesData, ListChatMessagesError, ListChatMessagesResponse, LoginData, LoginError, LoginResponse, RegisterData, RegisterError, RegisterResponse, SendChatMessageData, SendChatMessageError, SendChatMessageResponse, SetActiveChatAgentData, SetActiveChatAgentError, SetActiveChatAgentResponse, WebhookData } from '../types.gen';
+import { agentTest, getAuthMessageKey, listChatAgents, listChatMessages, login, type Options, register, sendChatMessage, setActiveChatAgent, webhook } from '../sdk.gen';
+import type { AgentTestData, GetAuthMessageKeyData, GetAuthMessageKeyError, GetAuthMessageKeyResponse, ListChatAgentsData, ListChatAgentsError, ListChatAgentsResponse, ListChatMessagesData, ListChatMessagesError, ListChatMessagesResponse, LoginData, LoginError, LoginResponse, RegisterData, RegisterError, RegisterResponse, SendChatMessageData, SendChatMessageError, SendChatMessageResponse, SetActiveChatAgentData, SetActiveChatAgentError, SetActiveChatAgentResponse, WebhookData } from '../types.gen';
 
 /**
  * Register a Subscriber
@@ -30,23 +30,6 @@ export const loginMutation = (options?: Partial<Options<LoginData>>): UseMutatio
     const mutationOptions: UseMutationOptions<LoginResponse, LoginError, Options<LoginData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await login({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
- * Inbound webhook (Twilio or test)
- */
-export const webhookMutation = (options?: Partial<Options<WebhookData>>): UseMutationOptions<unknown, DefaultError, Options<WebhookData>> => {
-    const mutationOptions: UseMutationOptions<unknown, DefaultError, Options<WebhookData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await webhook({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -90,6 +73,43 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     return [params];
 };
 
+export const getAuthMessageKeyQueryKey = (options?: Options<GetAuthMessageKeyData>) => createQueryKey('getAuthMessageKey', options);
+
+/**
+ * Message protection key
+ *
+ * Returns the Subscriber message obfuscation key for client-side decryption (JWT required).
+ */
+export const getAuthMessageKeyOptions = (options?: Options<GetAuthMessageKeyData>) => queryOptions<GetAuthMessageKeyResponse, GetAuthMessageKeyError, GetAuthMessageKeyResponse, ReturnType<typeof getAuthMessageKeyQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getAuthMessageKey({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getAuthMessageKeyQueryKey(options)
+});
+
+/**
+ * Inbound webhook (Twilio or test)
+ */
+export const webhookMutation = (options?: Partial<Options<WebhookData>>): UseMutationOptions<unknown, DefaultError, Options<WebhookData>> => {
+    const mutationOptions: UseMutationOptions<unknown, DefaultError, Options<WebhookData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await webhook({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const listChatAgentsQueryKey = (options?: Options<ListChatAgentsData>) => createQueryKey('listChatAgents', options);
 
 /**
@@ -130,7 +150,7 @@ export const listChatMessagesQueryKey = (options?: Options<ListChatMessagesData>
 /**
  * Latest conversation messages
  *
- * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent.
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent. When an agent reply is still processing, `agentStatus` is `Pending` (poll until it clears or a new agent message appears).
  */
 export const listChatMessagesOptions = (options?: Options<ListChatMessagesData>) => queryOptions<ListChatMessagesResponse, ListChatMessagesError, ListChatMessagesResponse, ReturnType<typeof listChatMessagesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -148,7 +168,7 @@ export const listChatMessagesOptions = (options?: Options<ListChatMessagesData>)
 /**
  * Send a chat message
  *
- * Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.
+ * Persists an accepted Subscriber message (max 1000 characters) and queues an asynchronous Agent reply. The response returns quickly with `agentStatus` `Pending`; the agent message appears after polling GET /api/chat/messages.
  */
 export const sendChatMessageMutation = (options?: Partial<Options<SendChatMessageData>>): UseMutationOptions<SendChatMessageResponse, SendChatMessageError, Options<SendChatMessageData>> => {
     const mutationOptions: UseMutationOptions<SendChatMessageResponse, SendChatMessageError, Options<SendChatMessageData>> = {
