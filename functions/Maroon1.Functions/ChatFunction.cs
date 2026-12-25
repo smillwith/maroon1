@@ -156,6 +156,7 @@ public class ChatFunction(
         var subscriberId = gate.Subscriber!.Id;
 
         await subscribers.UpdateLastChatAgentIdAsync(subscriberId, chatAgentId, cancellationToken);
+        await SupersedeOpenTurnsAsync(subscriberId, chatAgentId, cancellationToken);
 
         await chatStore.TryAppendAcceptedMessageAsync(
             new AcceptedMessageInsert(
@@ -236,7 +237,47 @@ public class ChatFunction(
             subscriberId,
             chatAgentId,
             cancellationToken);
-        return open?.Status;
+        if (open is null)
+        {
+            return null;
+        }
+
+        if (open.Status == AgentRequestStatus.Pending
+            && open.CreatedAt < DateTime.UtcNow.AddMinutes(-2))
+        {
+            return AgentRequestStatus.Error;
+        }
+
+        return open.Status;
+    }
+
+    private async Task SupersedeOpenTurnsAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken)
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            var open = await agentRequestLogs.GetLatestOpenForSubscriberAgentAsync(
+                subscriberId,
+                chatAgentId,
+                cancellationToken);
+            if (open is null)
+            {
+                return;
+            }
+
+            await chatStore.CompleteAgentAttemptAsync(
+                new AgentRequestLogComplete(
+                    open.Id,
+                    AgentRequestStatus.Error,
+                    ResponseBody: null,
+                    Error: "superseded",
+                    FoundryConversationId: null,
+                    FoundryResponseId: null,
+                    DateTime.UtcNow),
+                cancellationToken);
+        }
     }
 
     private static IActionResult AgentNotSelected() =>

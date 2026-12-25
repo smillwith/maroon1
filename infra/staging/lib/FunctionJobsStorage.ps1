@@ -89,27 +89,42 @@ function Get-FunctionAppIdentityPrincipal {
 
     $systemPrincipalId = [string](Get-DictionaryValue $result.Json 'principalId')
     $principalId = $null
-    $clientId = $jobsClientId
+    $clientId = $null
+    $jobsClientId = $jobsClientId.Trim()
+    $userAssignedEntries = [System.Collections.Generic.List[object]]::new()
 
     $ua = Get-DictionaryValue $result.Json 'userAssignedIdentities'
-    if ($ua -is [System.Collections.IDictionary] -or ($ua -is [PSCustomObject])) {
+    if ($ua -is [System.Collections.IDictionary]) {
+        foreach ($key in $ua.Keys) {
+            $userAssignedEntries.Add($ua[$key])
+        }
+    }
+    elseif ($null -ne $ua) {
         foreach ($prop in $ua.PSObject.Properties) {
-            $entry = $prop.Value
-            $entryClient = [string](Get-DictionaryValue $entry 'clientId')
-            $entryPrincipal = [string](Get-DictionaryValue $entry 'principalId')
-            if ($jobsClientId -and $entryClient -eq $jobsClientId) {
-                $principalId = $entryPrincipal
-                $clientId = $entryClient
-                break
-            }
-            if (-not $principalId -and $entryPrincipal) {
-                $principalId = $entryPrincipal
-                $clientId = $entryClient
-            }
+            $userAssignedEntries.Add($prop.Value)
         }
     }
 
+    foreach ($entry in $userAssignedEntries) {
+        $entryClient = [string](Get-DictionaryValue $entry 'clientId')
+        $entryPrincipal = [string](Get-DictionaryValue $entry 'principalId')
+        if ($jobsClientId -and $entryClient -and ($entryClient -ieq $jobsClientId)) {
+            $principalId = $entryPrincipal
+            $clientId = $entryClient
+            break
+        }
+        if (-not $principalId -and $entryPrincipal) {
+            $principalId = $entryPrincipal
+            $clientId = $entryClient
+        }
+    }
+
+    if ($jobsClientId -and (-not $clientId -or $clientId -ine $jobsClientId)) {
+        throw "AzureWebJobsStorage__clientId '$jobsClientId' on '$($func.name)' does not match a user-assigned identity. Queue RBAC must target that identity, not the system-assigned principal."
+    }
+
     if (-not $principalId) { $principalId = $systemPrincipalId }
+    if (-not $clientId) { $clientId = $jobsClientId }
     if (-not $principalId) { return $null }
 
     $func.jobsIdentityPrincipalId = $principalId
@@ -129,8 +144,15 @@ function Sync-FunctionAsyncChatAppSettings {
     $applied = [ordered]@{ Chat__AgentTurnQueueName = $script:DefaultAgentTurnQueueName }
 
     if ($identity -and $identity.clientId) {
-        $pairs += "AZURE_CLIENT_ID=$($identity.clientId)"
-        $applied['AZURE_CLIENT_ID'] = [string]$identity.clientId
+        $cid = [string]$identity.clientId
+        $pairs += "AZURE_CLIENT_ID=$cid"
+        $pairs += "AzureWebJobsStorage__clientId=$cid"
+        $applied['AZURE_CLIENT_ID'] = $cid
+        $applied['AzureWebJobsStorage__clientId'] = $cid
+    }
+
+    if ($identity -and $identity.principalId) {
+        Write-Host "Jobs storage RBAC principal (user-assigned): $($identity.principalId) clientId=$($identity.clientId)"
     }
 
     Write-Host "Setting async chat app settings on '$($func.name)'."

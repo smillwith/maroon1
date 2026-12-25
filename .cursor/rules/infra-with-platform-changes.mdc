@@ -28,6 +28,7 @@ If a feature needs **Azure resources, identity, RBAC, host bindings, or new app 
 - Assuming **`stmaroon1staging`** (inventory catalog) is **`AzureWebJobsStorage`** (often **`rgmaroon1staging8ec5`** on Flex)—read live function app settings in scripts.
 - Docs-only staging tables with portal steps and no `RoleSpecs` / workflow step.
 - `DefaultAzureCredential` in app code without aligning **`AzureWebJobsStorage__clientId`** / `AZURE_CLIENT_ID` in the same infra pass.
+- RBAC on the **system-assigned** function principal when **`AzureWebJobsStorage__clientId`** is set — see [docs/FLEX-JOBS-IDENTITY.md](docs/FLEX-JOBS-IDENTITY.md).
 
 ## Definition of done
 

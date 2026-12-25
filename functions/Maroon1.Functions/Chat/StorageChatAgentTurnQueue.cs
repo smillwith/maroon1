@@ -2,6 +2,7 @@ using System.Text.Json;
 using Azure.Core;
 using Azure.Identity;
 using Azure.Storage.Queues;
+using Azure.Storage.Queues.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -19,6 +20,11 @@ public sealed class StorageChatAgentTurnQueue(
     };
 
     private QueueClient? _client;
+
+    private static readonly QueueClientOptions QueueClientOptions = new()
+    {
+        MessageEncoding = QueueMessageEncoding.Base64,
+    };
 
     public async Task EnqueueAsync(ChatAgentTurnQueueMessage message, CancellationToken cancellationToken = default)
     {
@@ -43,7 +49,7 @@ public sealed class StorageChatAgentTurnQueue(
         if (!string.IsNullOrWhiteSpace(serviceUri))
         {
             var credential = ResolveQueueCredential();
-            var queueService = new QueueServiceClient(new Uri(serviceUri.TrimEnd('/')), credential);
+            var queueService = new QueueServiceClient(new Uri(serviceUri.TrimEnd('/')), credential, QueueClientOptions);
             var client = queueService.GetQueueClient(queueName);
             await client.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
             _client = client;
@@ -58,7 +64,7 @@ public sealed class StorageChatAgentTurnQueue(
                 "Set AzureWebJobsStorage (connection string) or AzureWebJobsStorage__queueServiceUri for chat agent turns.");
         }
 
-        var legacyClient = new QueueClient(connectionString, queueName);
+        var legacyClient = new QueueClient(connectionString, queueName, QueueClientOptions);
         await legacyClient.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
         _client = legacyClient;
         logger.LogDebug("Chat agent turn queue {QueueName} uses connection string binding.", queueName);
