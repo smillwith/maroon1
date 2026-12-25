@@ -17,3 +17,5 @@ alwaysApply: true
 - **Data:** **Dapper** only; no EF; schema via `db/scripts/`.
 
 When adding features, read `docs/CHAT.md`, `docs/OVERVIEW.md`, and `docs/ARCHITECTURE.md` before large structural changes.
+
+Azure platform dependencies (storage queues, MI RBAC, function bindings) require **`infra/staging/`** updates in the same work—see `infra-with-platform-changes.mdc`.

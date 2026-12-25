@@ -73,7 +73,7 @@ public sealed class StorageChatAgentTurnQueue(
         if (!string.IsNullOrWhiteSpace(clientId))
         {
             logger.LogDebug("Chat agent turn queue using managed identity client id {ClientId}.", clientId.Trim());
-            return new ManagedIdentityCredential(clientId.Trim());
+            return new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(clientId.Trim()));
         }
 
         return new DefaultAzureCredential();
