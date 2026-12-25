@@ -144,4 +144,48 @@ internal sealed class FakeAgentRequestLogRepository : IAgentRequestLogRepository
         row.CompletedAt = complete.CompletedAt;
         return Task.CompletedTask;
     }
+
+    public Task<AgentRequestLog?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var row = Items.SingleOrDefault(l => l.Id == id);
+        if (row is null)
+        {
+            return Task.FromResult<AgentRequestLog?>(null);
+        }
+
+        return Task.FromResult<AgentRequestLog?>(Clone(row));
+    }
+
+    public Task<AgentRequestLog?> GetLatestOpenForSubscriberAgentAsync(
+        Guid subscriberId,
+        string chatAgentId,
+        CancellationToken cancellationToken = default)
+    {
+        var row = Items
+            .Where(l =>
+                l.SubscriberId == subscriberId
+                && string.Equals(l.ChatAgentId, chatAgentId, StringComparison.Ordinal)
+                && l.CompletedAt is null)
+            .OrderByDescending(l => l.CreatedAt)
+            .FirstOrDefault();
+        return Task.FromResult(row is null ? null : Clone(row));
+    }
+
+    private static AgentRequestLog Clone(AgentRequestLog l) => new()
+    {
+        Id = l.Id,
+        SubscriberId = l.SubscriberId,
+        ConversationId = l.ConversationId,
+        ChatAgentId = l.ChatAgentId,
+        Channel = l.Channel,
+        CorrelationId = l.CorrelationId,
+        Status = l.Status,
+        RequestBody = l.RequestBody,
+        ResponseBody = l.ResponseBody,
+        FoundryConversationId = l.FoundryConversationId,
+        FoundryResponseId = l.FoundryResponseId,
+        Error = l.Error,
+        CreatedAt = l.CreatedAt,
+        CompletedAt = l.CompletedAt,
+    };
 }

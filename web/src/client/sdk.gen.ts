@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgentTestData, AgentTestErrors, AgentTestResponses, ListChatAgentsData, ListChatAgentsErrors, ListChatAgentsResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, SendChatMessageData, SendChatMessageErrors, SendChatMessageResponses, SetActiveChatAgentData, SetActiveChatAgentErrors, SetActiveChatAgentResponses, WebhookData, WebhookResponses } from './types.gen';
+import type { AgentTestData, AgentTestErrors, AgentTestResponses, GetAuthMessageKeyData, GetAuthMessageKeyErrors, GetAuthMessageKeyResponses, ListChatAgentsData, ListChatAgentsErrors, ListChatAgentsResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, LoginData, LoginErrors, LoginResponses, RegisterData, RegisterErrors, RegisterResponses, SendChatMessageData, SendChatMessageErrors, SendChatMessageResponses, SetActiveChatAgentData, SetActiveChatAgentErrors, SetActiveChatAgentResponses, WebhookData, WebhookResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -43,6 +43,17 @@ export const login = <ThrowOnError extends boolean = false>(options: Options<Log
 });
 
 /**
+ * Message protection key
+ *
+ * Returns the Subscriber message obfuscation key for client-side decryption (JWT required).
+ */
+export const getAuthMessageKey = <ThrowOnError extends boolean = false>(options?: Options<GetAuthMessageKeyData, ThrowOnError>): RequestResult<GetAuthMessageKeyResponses, GetAuthMessageKeyErrors, ThrowOnError> => (options?.client ?? client).get<GetAuthMessageKeyResponses, GetAuthMessageKeyErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/message-key',
+    ...options
+});
+
+/**
  * Inbound webhook (Twilio or test)
  */
 export const webhook = <ThrowOnError extends boolean = false>(options?: Options<WebhookData, ThrowOnError>): RequestResult<WebhookResponses, unknown, ThrowOnError> => (options?.client ?? client).post<WebhookResponses, unknown, ThrowOnError>({
@@ -79,7 +90,7 @@ export const setActiveChatAgent = <ThrowOnError extends boolean = false>(options
 /**
  * Latest conversation messages
  *
- * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent.
+ * Returns the most recent 20 accepted messages for the signed-in Subscriber and selected chat agent. When an agent reply is still processing, `agentStatus` is `Pending` (poll until it clears or a new agent message appears).
  */
 export const listChatMessages = <ThrowOnError extends boolean = false>(options?: Options<ListChatMessagesData, ThrowOnError>): RequestResult<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError> => (options?.client ?? client).get<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -90,7 +101,7 @@ export const listChatMessages = <ThrowOnError extends boolean = false>(options?:
 /**
  * Send a chat message
  *
- * Persists an accepted Subscriber message (max 1000 characters) and requests an Agent reply.
+ * Persists an accepted Subscriber message (max 1000 characters) and queues an asynchronous Agent reply. The response returns quickly with `agentStatus` `Pending`; the agent message appears after polling GET /api/chat/messages.
  */
 export const sendChatMessage = <ThrowOnError extends boolean = false>(options: Options<SendChatMessageData, ThrowOnError>): RequestResult<SendChatMessageResponses, SendChatMessageErrors, ThrowOnError> => (options.client ?? client).post<SendChatMessageResponses, SendChatMessageErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

@@ -93,6 +93,28 @@ The `web/` SPA needs Register and Login. SMS identity is **Subscriber** (phone).
 
 ---
 
+## ADR-005: Subscriber message obfuscation (first pass)
+
+**Status:** Accepted  
+**Date:** 2026-12-24
+
+### Context
+
+Chat transcripts and agent attempt logs in SQL are readable to anyone with database access. We want a lightweight deterrent, not compliance-grade encryption.
+
+### Decision
+
+- Per-Subscriber random **AES-256-GCM** key, generated at register/login, stored on `Subscribers.MessageProtectionKey` and returned to the web client for **localStorage** (client decrypts `GET /api/chat/messages` bodies).
+- **`Messages.Body`** and **`AgentRequestLogs`** request/response text are protected at the persistence layer when a key exists; prefix `mrn1:v1:` marks ciphertext. Legacy plaintext rows are unchanged.
+- Functions decrypt server-side for Foundry and SMS outbound. Not a substitute for TLS or Key Vault–backed secrets.
+
+### Consequences
+
+- DB dumps show obfuscated chat text; keys in SQL are reversible by design for this phase.
+- Web must retain the protection key (login/register response or `GET /api/auth/message-key`).
+
+---
+
 ## Deferred: Hangfire
 
 **Status:** Proposed / deferred

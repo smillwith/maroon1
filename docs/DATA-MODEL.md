@@ -58,6 +58,7 @@ Created by [`db/scripts/002_create_subscribers.sql`](../db/scripts/002_create_su
 | `IsActive` | `bit` | Default 1 |
 | `CreatedAt` | `datetime2` | UTC |
 | `LastChatAgentId` | `nvarchar(50)` | Optional FK → `ChatAgents.Id`; last agent the Subscriber selected (web) |
+| `MessageProtectionKey` | `nvarchar(64)` | Optional Base64 AES-256 key for at-rest message obfuscation ([`008_subscriber_message_protection_key.sql`](../db/scripts/008_subscriber_message_protection_key.sql)) |
 
 ### `ChatAgents`
 
@@ -112,7 +113,7 @@ Created by [`db/scripts/004_create_messages.sql`](../db/scripts/004_create_messa
 | `ConversationId` | `uniqueidentifier` | FK → `Conversations.Id` |
 | `Direction` | `nvarchar(10)` | `Inbound` / `Outbound` |
 | `Channel` | `nvarchar(10)` | `Sms` / `Web` |
-| `Body` | `nvarchar(max)` | Accepted text |
+| `Body` | `nvarchar(max)` | Accepted text; may be `mrn1:v1:` AES-GCM ciphertext when the Subscriber has a protection key |
 | `TwilioMessageSid` | `nvarchar(34)` | Unique when present (filtered unique index) |
 | `AgentRequestLogId` | `uniqueidentifier` | Optional FK → `AgentRequestLogs` for outbound |
 | `CreatedAt` | `datetime2` | UTC |

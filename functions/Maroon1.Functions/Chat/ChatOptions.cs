@@ -12,4 +12,7 @@ public sealed class ChatOptions
     /// When empty, <see cref="DefaultAgentSchemaLocation"/> is used.
     /// </summary>
     public string AgentSchemaLocation { get; set; } = "";
+
+    /// <summary>Storage queue for async web agent turns. Defaults to <see cref="ChatAgentTurnQueues.DefaultQueueName"/>.</summary>
+    public string AgentTurnQueueName { get; set; } = ChatAgentTurnQueues.DefaultQueueName;
 }

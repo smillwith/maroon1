@@ -14,6 +14,14 @@ public sealed class AuthTokenResponse
     public string Token { get; set; } = "";
 
     public string? LastChatAgentId { get; set; }
+
+    /// <summary>Base64 AES key for decrypting chat message bodies client-side.</summary>
+    public string? MessageProtectionKey { get; set; }
+}
+
+public sealed class AuthMessageKeyResponse
+{
+    public string MessageProtectionKey { get; set; } = "";
 }
 
 public sealed class AuthErrorResponse

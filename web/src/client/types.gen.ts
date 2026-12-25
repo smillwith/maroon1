@@ -16,6 +16,14 @@ export type AuthTokenResponse = {
     subscriberId: string;
     token: string;
     lastChatAgentId?: string | null;
+    /**
+     * Base64 AES-256 key; store in localStorage to decrypt chat message bodies.
+     */
+    messageProtectionKey?: string | null;
+};
+
+export type AuthMessageKeyResponse = {
+    messageProtectionKey: string;
 };
 
 export type AuthErrorResponse = {
@@ -63,6 +71,9 @@ export type ChatMessage = {
 
 export type ChatMessagesResponse = {
     messages: Array<ChatMessage>;
+    /**
+     * In-flight or last agent turn status for web chat (e.g. Pending while the agent is replying).
+     */
     agentStatus?: string | null;
     chatAgentId?: string | null;
 };
@@ -132,6 +143,35 @@ export type LoginResponses = {
 };
 
 export type LoginResponse = LoginResponses[keyof LoginResponses];
+
+export type GetAuthMessageKeyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/message-key';
+};
+
+export type GetAuthMessageKeyErrors = {
+    /**
+     * Missing or invalid JWT
+     */
+    401: AuthErrorResponse;
+    /**
+     * SQL, JWT, or key not configured
+     */
+    503: AuthErrorResponse;
+};
+
+export type GetAuthMessageKeyError = GetAuthMessageKeyErrors[keyof GetAuthMessageKeyErrors];
+
+export type GetAuthMessageKeyResponses = {
+    /**
+     * Key for localStorage
+     */
+    200: AuthMessageKeyResponse;
+};
+
+export type GetAuthMessageKeyResponse = GetAuthMessageKeyResponses[keyof GetAuthMessageKeyResponses];
 
 export type WebhookData = {
     body?: {

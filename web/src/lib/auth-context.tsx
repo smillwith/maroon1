@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { AuthSession } from './auth-session'
 import { clearAuthSession, readAuthSession, writeAuthSession } from './auth-session'
+import { clearMessageProtectionKey } from './message-protection-key'
 
 type AuthContextValue = {
   session: AuthSession | null
@@ -30,8 +31,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(next)
       },
       signOut: () => {
-        clearAuthSession()
-        setSession(null)
+        setSession((current) => {
+          if (current?.subscriberId) {
+            clearMessageProtectionKey(current.subscriberId)
+          }
+          clearAuthSession()
+          return null
+        })
       },
       updateLastChatAgentId: (chatAgentId) => {
         setSession((current) => {

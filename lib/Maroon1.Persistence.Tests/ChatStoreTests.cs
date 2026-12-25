@@ -5,11 +5,18 @@ public class ChatStoreTests
     private readonly FakeConversationRepository _conversations = new();
     private readonly FakeMessageRepository _messages = new();
     private readonly FakeAgentRequestLogRepository _agentLogs = new();
+    private readonly FakeSubscriberRepository _subscribers = new();
+    private readonly MessageProtector _protector = new();
     private readonly ChatStore _store;
 
     public ChatStoreTests()
     {
-        _store = new ChatStore(_conversations, _messages, _agentLogs);
+        _store = new ChatStore(
+            _conversations,
+            _messages,
+            _agentLogs,
+            _protector,
+            new SubscriberMessageKeyProvider(_subscribers));
     }
 
     [Fact]
@@ -182,5 +189,61 @@ public class ChatStoreTests
         Assert.Equal("default-msg", defaultMessages[0].Body);
         Assert.Single(coachMessages);
         Assert.Equal("coach-msg", coachMessages[0].Body);
+    }
+
+    [Fact]
+    public async Task TryAppendAcceptedMessage_stores_protected_body_when_subscriber_has_key()
+    {
+        var subscriberId = Guid.NewGuid();
+        var keyBase64 = MessageProtectionKeyGenerator.CreateBase64();
+        _subscribers.ById[subscriberId] = new Subscriber
+        {
+            Id = subscriberId,
+            PhoneNumber = "+15555550111",
+            MessageProtectionKey = keyBase64,
+            IsActive = true,
+        };
+
+        await _store.TryAppendAcceptedMessageAsync(new AcceptedMessageInsert(
+            subscriberId,
+            ChatAgentIds.Default,
+            MessageDirection.Inbound,
+            MessageChannel.Web,
+            "Hello protected"));
+
+        var stored = Assert.Single(_messages.Items);
+        Assert.StartsWith(MessageProtector.Prefix, stored.Body, StringComparison.Ordinal);
+        var key = MessageProtectionKeyGenerator.TryParseBase64(keyBase64)!;
+        Assert.True(_protector.TryUnprotect(key, stored.Body, out var plain));
+        Assert.Equal("Hello protected", plain);
+    }
+
+    [Fact]
+    public async Task GetLatestOpenForSubscriberAgent_returns_newest_pending_log()
+    {
+        var subscriberId = Guid.NewGuid();
+        await _agentLogs.InsertAsync(new AgentRequestLogInsert(
+            subscriberId,
+            null,
+            ChatAgentIds.Default,
+            MessageChannel.Web,
+            Guid.NewGuid(),
+            AgentRequestStatus.Pending,
+            "older"));
+        await Task.Delay(5);
+        var newerId = await _agentLogs.InsertAsync(new AgentRequestLogInsert(
+            subscriberId,
+            null,
+            ChatAgentIds.Default,
+            MessageChannel.Web,
+            Guid.NewGuid(),
+            AgentRequestStatus.Pending,
+            "newer"));
+
+        var open = await _agentLogs.GetLatestOpenForSubscriberAgentAsync(subscriberId, ChatAgentIds.Default);
+
+        Assert.NotNull(open);
+        Assert.Equal(newerId, open.Id);
+        Assert.Equal("newer", open.RequestBody);
     }
 }
