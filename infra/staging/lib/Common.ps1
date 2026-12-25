@@ -35,6 +35,7 @@ $script:TypeLabels = @{
     webApp            = 'Web App'
     functionAppPlan   = 'Function app plan'
     functionApp       = 'Function app'
+    jobsStorageAccount = 'Jobs storage (Functions AzureWebJobsStorage)'
 }
 
 # Used only when that type is missing from the group. The second name is the one alternate.
@@ -162,6 +163,12 @@ function New-StagingInventory {
     foreach ($type in $script:ResourceTypes.Keys) {
         $resources[$type] = New-MissingRecord $type
     }
+    $resources['jobsStorageAccount'] = [ordered]@{
+        type   = 'jobsStorageAccount'
+        status = 'missing'
+        name   = $null
+        id     = $null
+    }
     [ordered]@{
         subscriptionId                   = $null
         subscriptionName                 = $null
@@ -217,6 +224,17 @@ function Get-StagingInventory {
     foreach ($type in $script:ResourceTypes.Keys) {
         if ($parsed.resources -and $parsed.resources.Contains($type) -and $parsed.resources[$type]) {
             $fresh.resources[$type] = $parsed.resources[$type]
+        }
+    }
+    if ($parsed.resources -and $parsed.resources.jobsStorageAccount) {
+        $fresh.resources.jobsStorageAccount = $parsed.resources.jobsStorageAccount
+    }
+    elseif (-not $fresh.resources.jobsStorageAccount) {
+        $fresh.resources.jobsStorageAccount = [ordered]@{
+            type   = 'jobsStorageAccount'
+            status = 'missing'
+            name   = $null
+            id     = $null
         }
     }
     foreach ($key in @('regionMismatches', 'gaps', 'notSelected', 'roleAssignments', 'availableRegions')) {
@@ -536,6 +554,19 @@ function Write-StagingDocument {
         $note = Get-DictionaryValue $record 'note'
         if ($note) { $details.Add([string]$note) }
         $lines.Add("| $($script:TypeLabels[$type]) | $(Format-MarkdownCell $record.name) | $(Format-MarkdownCell $record.location) | $(Format-MarkdownCell $record.status) | $(Format-MarkdownCell ($details -join '; ')) |")
+    }
+    $jobs = $inventory.resources.jobsStorageAccount
+    if ($jobs) {
+        $jobDetails = New-Object System.Collections.Generic.List[string]
+        foreach ($field in @('queueEndpoint', 'blobEndpoint', 'origin')) {
+            $value = Get-DictionaryValue $jobs $field
+            if ($null -ne $value -and "$value" -ne '') { $jobDetails.Add("$field=``$value``") }
+        }
+        $jobId = Get-DictionaryValue $jobs 'id'
+        if ($jobId) { $jobDetails.Add("id=``$jobId``") }
+        $jobNote = Get-DictionaryValue $jobs 'note'
+        if ($jobNote) { $jobDetails.Add([string]$jobNote) }
+        $lines.Add("| $($script:TypeLabels.jobsStorageAccount) | $(Format-MarkdownCell $jobs.name) |  | $(Format-MarkdownCell $jobs.status) | $(Format-MarkdownCell ($jobDetails -join '; ')) |")
     }
     $lines.Add('')
     $lines.Add('## Region differences')

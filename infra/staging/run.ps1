@@ -24,6 +24,7 @@ $env:AZURE_CORE_ONLY_SHOW_ERRORS = 'true'
 $env:AZURE_EXTENSION_USE_DYNAMIC_INSTALL = 'yes_without_prompt'
 
 . "$PSScriptRoot\lib\Common.ps1"
+. "$PSScriptRoot\lib\FunctionJobsStorage.ps1"
 . "$PSScriptRoot\phases\Discover.ps1"
 . "$PSScriptRoot\phases\Registry.ps1"
 . "$PSScriptRoot\phases\Storage.ps1"

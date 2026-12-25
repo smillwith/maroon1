@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Azure.Core;
 using Azure.Identity;
 using Azure.Storage.Queues;
 using Microsoft.Extensions.Configuration;
@@ -41,7 +42,8 @@ public sealed class StorageChatAgentTurnQueue(
             ?? configuration["AzureWebJobsStorage__queueServiceUri"];
         if (!string.IsNullOrWhiteSpace(serviceUri))
         {
-            var queueService = new QueueServiceClient(new Uri(serviceUri.TrimEnd('/')), new DefaultAzureCredential());
+            var credential = ResolveQueueCredential();
+            var queueService = new QueueServiceClient(new Uri(serviceUri.TrimEnd('/')), credential);
             var client = queueService.GetQueueClient(queueName);
             await client.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
             _client = client;
@@ -61,5 +63,19 @@ public sealed class StorageChatAgentTurnQueue(
         _client = legacyClient;
         logger.LogDebug("Chat agent turn queue {QueueName} uses connection string binding.", queueName);
         return _client;
+    }
+
+    private TokenCredential ResolveQueueCredential()
+    {
+        var clientId = configuration["AzureWebJobsStorage:clientId"]
+            ?? configuration["AzureWebJobsStorage__clientId"]
+            ?? configuration["AZURE_CLIENT_ID"];
+        if (!string.IsNullOrWhiteSpace(clientId))
+        {
+            logger.LogDebug("Chat agent turn queue using managed identity client id {ClientId}.", clientId.Trim());
+            return new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(clientId.Trim()));
+        }
+
+        return new DefaultAzureCredential();
     }
 }

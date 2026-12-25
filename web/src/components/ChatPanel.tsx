@@ -10,6 +10,8 @@ import { AgentAvatar } from '@/components/AgentAvatar'
 import { Button } from '@/components/ui/button'
 
 const maxLength = 1000
+/** Poll while the agent turn is in flight (async queue + Foundry). */
+const pendingAgentPollMs = 10_000
 
 type ChatPanelProps = {
   chatAgentId: string
@@ -33,7 +35,7 @@ export function ChatPanel({ chatAgentId, displayName, avatarUrl }: ChatPanelProp
     ...listOptions,
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>
-      query.state.data?.agentStatus === 'Pending' ? 2000 : false,
+      query.state.data?.agentStatus === 'Pending' ? pendingAgentPollMs : false,
   })
 
   const sendMutation = useMutation({
