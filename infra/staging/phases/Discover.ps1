@@ -334,6 +334,9 @@ function Invoke-DiscoverPhase {
 
     $script:Inventory.notSelected = $notSelected
     $script:Inventory.gaps = $gaps
+
+    Update-FunctionJobsStorageInventory
+    Get-FunctionAppIdentityPrincipal | Out-Null
     }
     finally {
         Complete-Phase 'discover'

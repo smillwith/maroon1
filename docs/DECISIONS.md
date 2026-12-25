@@ -115,6 +115,28 @@ Chat transcripts and agent attempt logs in SQL are readable to anyone with datab
 
 ---
 
+## ADR-006: Async web chat queue infrastructure
+
+**Status:** Accepted  
+**Date:** 2026-12-24
+
+### Context
+
+Web chat enqueues agent turns on the function app **AzureWebJobsStorage** account. That account may differ from the catalog `storageAccount` in inventory (e.g. Flex Consumption **rgmaroon1staging8ec5** vs **stmaroon1staging**). RBAC and app settings are required for enqueue and `QueueTrigger`.
+
+### Decision
+
+- Discover records a **jobs storage** resource from live function app settings (`AzureWebJobsStorage__queueServiceUri`).
+- **`infra/staging/run.ps1 -Phase roles`** assigns **Storage Queue Data Contributor** and **Storage Blob Data Contributor** on jobs storage to the function identity, and sets `Chat__AgentTurnQueueName` and `AZURE_CLIENT_ID`.
+- **`deploy-function-staging.yml`** runs the roles phase after each function deploy (same OIDC principal; needs permission to assign roles).
+
+### Consequences
+
+- New Azure chat features that depend on platform resources must extend `RoleSpecs` / discover, not only application code.
+- GitHub Actions deploy identity must be able to create role assignments on the jobs storage scope.
+
+---
+
 ## Deferred: Hangfire
 
 **Status:** Proposed / deferred

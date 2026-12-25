@@ -38,6 +38,7 @@ docker build -t maroon1-api .
 
 ## Conventions
 
+- **Platform + infra together:** Any change that depends on Azure resources, RBAC, managed identity, Storage queues/blobs, or Functions host binding settings must update **`infra/staging/`** (`run.ps1` phases, `Roles.ps1`, discover/helpers) and staging **workflows/docs** in the **same** change—not app code with manual `az` steps only. See [`.cursor/rules/infra-with-platform-changes.mdc`](.cursor/rules/infra-with-platform-changes.mdc). Jobs storage for Functions is **`jobsStorageAccount`** in inventory (from `AzureWebJobsStorage__*` on the function app), not necessarily catalog **`stmaroon1staging`**.
 - Prefer minimal scope: extend `api/` incrementally; extract services when logic grows beyond trivial endpoints.
 - **Twilio webhooks** hit the staging **Azure Function** (`func-maroon1-stg`); **App Service** + **ACR** remain the documented path for the containerized Minimal API.
 - Target **App Configuration** for secrets/settings (`api/appsettings.develop.json` for local endpoint), **Azure SQL** / **Blob** / **Microsoft Foundry** per `docs/ARCHITECTURE.md`. Agentic dynamic startup: not yet implemented.
@@ -46,7 +47,7 @@ docker build -t maroon1-api .
 - **Dapper** for SQL; versioned scripts in `db/scripts/` applied on Functions startup—**no Entity Framework** ([DATA-MODEL.md](docs/DATA-MODEL.md)). `IChatStore` appends accepted `Messages` only; raw agent attempts go to `AgentRequestLogs`.
 - Target **ACR** + **App Service**, **App Configuration** for secrets (`api/appsettings.develop.json` for local endpoint), **Azure SQL** / **Blob** / **Foundry** per `docs/ARCHITECTURE.md`. Agentic dynamic startup: not yet implemented.
 - No secrets in source; use configuration providers and documented env vars.
-- CI: `.github/workflows/ci.yml`. Staging CD (function + web): `.github/workflows/deploy-function-staging.yml` and `deploy-web-staging.yml` on `main` (OIDC repo variables).
+- CI: `.github/workflows/ci.yml`. Staging CD (function + web): `.github/workflows/deploy-function-staging.yml` and `deploy-web-staging.yml` on `main` (OIDC repo variables). Function deploy runs `infra/staging/run.ps1 -Phase roles` for async chat queue RBAC on the **jobs** storage account (see inventory **Jobs storage**).
 
 ## Cursor rules
 

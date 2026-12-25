@@ -1,0 +1,34 @@
+---
+description: Ship infra/staging scripts and CI hooks with any Azure platform dependency—not app code alone
+alwaysApply: true
+---
+
+# Platform changes must include infra automation
+
+If a feature needs **Azure resources, identity, RBAC, host bindings, or new app settings** (not just App Configuration keys documented elsewhere), it is **incomplete** until infra is wired. Do **not** ship application code plus a manual “run these `az` commands” note as the only follow-up.
+
+## Triggers (non-exhaustive)
+
+- Storage (queues, blobs), Service Bus, Event Grid, new managed-identity data-plane calls
+- Functions **`%SettingName%`** trigger bindings, `AzureWebJobsStorage` / `Connection =` usage
+- New **RBAC** for the function or web app identity
+- Staging-only app settings the host resolves at **index** time (distinct from `IOptions`)
+
+**SQL schema** → `db/scripts/` (already required). **Azure platform** → `infra/staging/` below.
+
+## Required in the same change (or explicit follow-up PR before merge)
+
+1. **`infra/staging/`** — Extend `phases/Roles.ps1` (`RoleSpecs`, assignee/scope), `phases/Discover.ps1` or `lib/*.ps1` if the resource must be **discovered** (e.g. jobs storage from function app settings, not guessed from catalog `storageAccount`).
+2. **`infra/staging/run.ps1`** — Idempotent phase(s); document in `docs/environments/staging.md`.
+3. **CI** — If staging deploy must apply RBAC or settings, add a step to the relevant `.github/workflows/*-staging.yml` (e.g. `run.ps1 -Phase roles` after function deploy).
+4. **`docs/DECISIONS.md`** — Short ADR when the platform contract is new or non-obvious.
+
+## Anti-patterns
+
+- Assuming **`stmaroon1staging`** (inventory catalog) is **`AzureWebJobsStorage`** (often **`rgmaroon1staging8ec5`** on Flex)—read live function app settings in scripts.
+- Docs-only staging tables with portal steps and no `RoleSpecs` / workflow step.
+- `DefaultAzureCredential` in app code without aligning **`AzureWebJobsStorage__clientId`** / `AZURE_CLIENT_ID` in the same infra pass.
+
+## Definition of done
+
+A green **code deploy** is not enough. Verify: `./infra/staging/run.ps1 -Phase roles` (or the relevant phase) succeeds against staging, inventory reflects the real scope, and CI runs the same automation where applicable.
