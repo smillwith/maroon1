@@ -8,6 +8,8 @@ $script:RoleSpecs = @(
     @{ Key = 'web-storage'; AssigneeKind = 'webApp'; Role = 'Storage Blob Data Contributor'; ScopeType = 'storageAccount' }
     @{ Key = 'web-foundry'; AssigneeKind = 'webApp'; Role = 'Azure AI User'; ScopeType = 'foundry' }
     @{ Key = 'func-jobs-storage-queue'; AssigneeKind = 'functionApp'; Role = 'Storage Queue Data Contributor'; ScopeType = 'jobsStorageAccount' }
+    @{ Key = 'func-jobs-storage-queue-reader'; AssigneeKind = 'functionApp'; Role = 'Storage Queue Data Reader'; ScopeType = 'jobsStorageAccount' }
+    @{ Key = 'func-jobs-storage-queue-processor'; AssigneeKind = 'functionApp'; Role = 'Storage Queue Data Message Processor'; ScopeType = 'jobsStorageAccount' }
     @{ Key = 'func-jobs-storage-blob'; AssigneeKind = 'functionApp'; Role = 'Storage Blob Data Contributor'; ScopeType = 'jobsStorageAccount' }
     @{ Key = 'user-appconfig'; AssigneeKind = 'signedInUser'; Role = 'App Configuration Data Reader'; ScopeType = 'appConfiguration' }
     @{ Key = 'user-kv'; AssigneeKind = 'signedInUser'; Role = 'Key Vault Secrets User'; ScopeType = 'keyVault' }

@@ -14,7 +14,7 @@ public sealed class ChatAgentTurnFunction(AgentChatService agentChat, ILogger<Ch
 
     [Function("ChatProcessAgentTurn")]
     public async Task ProcessTurn(
-        [QueueTrigger("%Chat:AgentTurnQueueName%", Connection = "AzureWebJobsStorage")] string rawMessage,
+        [QueueTrigger(ChatAgentTurnQueues.DefaultQueueName, Connection = "AzureWebJobsStorage")] string rawMessage,
         CancellationToken cancellationToken)
     {
         ChatAgentTurnQueueMessage? message;

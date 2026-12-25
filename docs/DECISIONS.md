@@ -127,13 +127,14 @@ Web chat enqueues agent turns on the function app **AzureWebJobsStorage** accoun
 ### Decision
 
 - Discover records a **jobs storage** resource from live function app settings (`AzureWebJobsStorage__queueServiceUri`).
-- **`infra/staging/run.ps1 -Phase roles`** assigns **Storage Queue Data Contributor** and **Storage Blob Data Contributor** on jobs storage to the function identity, and sets `Chat__AgentTurnQueueName` and `AZURE_CLIENT_ID`.
+- **`infra/staging/run.ps1 -Phase roles`** assigns queue roles on jobs storage for both enqueue and Flex **scale-from-zero** on `QueueTrigger`: **Storage Queue Data Contributor**, **Storage Queue Data Reader**, **Storage Queue Data Message Processor**, plus **Storage Blob Data Contributor**. Roles must target the same principal as **`AzureWebJobsStorage__clientId`** (user-assigned when that setting is set—not the system-assigned principal). Also sets `Chat__AgentTurnQueueName` and `AZURE_CLIENT_ID`.
 - **`deploy-function-staging.yml`** runs the roles phase after each function deploy (same OIDC principal; needs permission to assign roles).
 
 ### Consequences
 
 - New Azure chat features that depend on platform resources must extend `RoleSpecs` / discover, not only application code.
 - GitHub Actions deploy identity must be able to create role assignments on the jobs storage scope.
+- Canonical identity/RBAC table: [FLEX-JOBS-IDENTITY.md](FLEX-JOBS-IDENTITY.md).
 
 ---
 

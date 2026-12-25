@@ -172,8 +172,9 @@
       "runtime": "dotnet-isolated",
       "runtimeVersion": "10.0",
       "identityType": "SystemAssigned, UserAssigned",
-      "principalId": "aa2d1f02-657b-41b2-baa4-55a5d13e2f7e",
-      "identityClientId": "660286c0-97b8-44da-91a2-abaaeceb8ccc"
+      "jobsIdentityPrincipalId": "a753ad20-7266-44b4-992f-e19356bcb44c",
+      "identityClientId": "660286c0-97b8-44da-91a2-abaaeceb8ccc",
+      "principalId": "aa2d1f02-657b-41b2-baa4-55a5d13e2f7e"
     },
     "jobsStorageAccount": {
       "type": "jobsStorageAccount",
@@ -272,7 +273,7 @@
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
       "status": "already present",
       "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
-      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5/providers/Microsoft.Authorization/roleAssignments/7a86ec9c-cfcf-48b4-85da-5040cc7512ba"
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5/providers/Microsoft.Authorization/roleAssignments/4958607a-3fb4-4f63-90eb-485992d9cecb"
     },
     {
       "key": "func-jobs-storage-blob",
@@ -283,7 +284,29 @@
       "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
       "status": "already present",
       "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
-      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5/providers/Microsoft.Authorization/roleAssignments/a3b2d241-d7b1-47a2-b404-b08fb44c0991"
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5/providers/Microsoft.Authorization/roleAssignments/e3b7198e-f8db-4a71-ba01-5d3e604628a0"
+    },
+    {
+      "key": "func-jobs-storage-queue-reader",
+      "assignee": "Function app identity",
+      "assigneeKind": "functionApp",
+      "role": "Storage Queue Data Reader",
+      "scope": "Jobs storage (Functions AzureWebJobsStorage)",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5/providers/Microsoft.Authorization/roleAssignments/088c3199-74d5-4b2f-b9e4-89eea8ef2c3e"
+    },
+    {
+      "key": "func-jobs-storage-queue-processor",
+      "assignee": "Function app identity",
+      "assigneeKind": "functionApp",
+      "role": "Storage Queue Data Message Processor",
+      "scope": "Jobs storage (Functions AzureWebJobsStorage)",
+      "scopeId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
+      "status": "already present",
+      "detail": "Existing assignment scope: /subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5",
+      "assignmentId": "/subscriptions/dc9298eb-bce3-461f-8f8c-ba01eaa74ac7/resourceGroups/rg-maroon1-staging/providers/Microsoft.Storage/storageAccounts/rgmaroon1staging8ec5/providers/Microsoft.Authorization/roleAssignments/24adfe26-a622-4c26-8095-6393768969d9"
     }
   ],
   "appSettings": {},
@@ -293,11 +316,12 @@
     "detail": "Firewall rules, passwords, and database users were not changed."
   },
   "webAppAcrUseManagedIdentityCreds": false,
-  "updatedAt": "2026-12-25T02:47:12.7754119Z",
+  "updatedAt": "2026-12-25T04:50:26.9437974Z",
   "lastPhase": "roles",
   "appSettingsNote": "Not applied. No web app exists yet. Re-run -Phase settings after the App Service plan and web app are created.",
   "functionAppSettings": {
     "Chat__AgentTurnQueueName": "chat-agent-turns",
-    "AZURE_CLIENT_ID": "660286c0-97b8-44da-91a2-abaaeceb8ccc"
+    "AZURE_CLIENT_ID": "660286c0-97b8-44da-91a2-abaaeceb8ccc",
+    "AzureWebJobsStorage__clientId": "660286c0-97b8-44da-91a2-abaaeceb8ccc"
   }
 }
